@@ -1,0 +1,15 @@
+slug: 'split-82-into-stack'
+source: 'peer:human'
+status:
+  choice: 'fulfilled'
+  reason: 'struck by the commander: #82 stays one pr (rule.forbid.split-a-pr-by-size); no slice branch cut, local prep removed'
+updatedAt: '2026-11-24'
+why:
+  ask: 'split #82 into a stack of reviewable prs: 0 record lift, 1 sqs, 2 sns, 3 kinesis, 4 symmetry law; each green, ~30 review minutes; #82 closes once superseded; no merge'
+  purpose: 'the commander review bar is 30 minutes; #82 reads at about 190'
+  benefit: 'each slice can be reviewed and merged on its own'
+what:
+  outcome: 'five or six stacked prs, each green on ci, #82 closed as superseded'
+how:
+  task: 'cut each slice from the #82 tree onto a stacked branch, strip cross-slice test cases, green each'
+  gate: 'gh pr checks green on every slice; #82 closed'
