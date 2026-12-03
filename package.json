@@ -3,7 +3,7 @@
   "author": "ehmpathy",
   "description": "a simple and opinionated sdk for aws lambda. define endpoints, ask endpoints, auto-propagate trace-ids.",
   "private": false,
-  "version": "0.8.1",
+  "version": "0.8.2",
   "repository": "ehmpathy/sdk-aws-lambda",
   "homepage": "https://github.com/ehmpathy/sdk-aws-lambda",
   "keywords": [
