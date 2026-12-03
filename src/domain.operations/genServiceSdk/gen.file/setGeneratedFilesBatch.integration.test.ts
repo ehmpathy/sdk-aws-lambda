@@ -1,10 +1,11 @@
 import { MalfunctionError } from 'helpful-errors';
 import { getError, given, then, useBeforeAll, when } from 'test-fns';
 
+import type { GeneratedFile } from '@/src/domain.objects/GeneratedFile';
+
 import { mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import type { GeneratedFile } from '../../../domain.objects/GeneratedFile';
 import { setGeneratedFilesBatch } from './setGeneratedFilesBatch';
 
 describe('setGeneratedFilesBatch', () => {

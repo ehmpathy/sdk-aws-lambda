@@ -1,8 +1,8 @@
 import type { DomainObjectPragmaRef } from 'domain-objects';
 
-import { LambdaDomainObjectRefUnbindableError } from '../../../domain.objects/LambdaDomainObjectRefUnbindableError';
-import type { LambdaEndpointSchema } from '../../../domain.objects/LambdaEndpointSchema';
-import { getAllJsonSchemaNodes } from '../getAllJsonSchemaNodes';
+import { LambdaDomainObjectRefUnbindableError } from '@/src/domain.objects/LambdaDomainObjectRefUnbindableError';
+import type { LambdaEndpointSchema } from '@/src/domain.objects/LambdaEndpointSchema';
+import { getAllJsonSchemaNodes } from '@/src/domain.operations/genServiceSdk/getAllJsonSchemaNodes';
 
 /**
  * .what = verify every `x-domain-object-ref` across a service's contracts names a

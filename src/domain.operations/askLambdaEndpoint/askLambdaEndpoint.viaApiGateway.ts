@@ -1,7 +1,8 @@
 import type { ContextLogTrail } from 'sdk-logs';
 
-import type { LambdaEndpointRefusal } from '../../domain.objects/LambdaEndpointRefusal';
-import { getOneTrailExid } from '../lambdaEndpointWire/context/getOneTrailExid';
+import type { LambdaEndpointRefusal } from '@/src/domain.objects/LambdaEndpointRefusal';
+import { getOneTrailExid } from '@/src/domain.operations/lambdaEndpointWire/context/getOneTrailExid';
+
 import { executeHttpRequest } from './invoke/executeHttpRequest';
 import { asErrorFromHttpResponse } from './serde/asErrorFromHttpResponse';
 import { asHeadersRecord } from './serde/asHeadersRecord';

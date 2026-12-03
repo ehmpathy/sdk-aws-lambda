@@ -1,4 +1,4 @@
-import type { LambdaEndpointDialect } from '../../../domain.objects/LambdaEndpointDialect';
+import type { LambdaEndpointDialect } from '@/src/domain.objects/LambdaEndpointDialect';
 
 /**
  * .what = casts an event into the payload frame a given dialect sends

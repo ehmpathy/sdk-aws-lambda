@@ -1,5 +1,7 @@
 import { DomainLiteral, type DomainObjectKind } from 'domain-objects';
-import type { JSONSchema } from 'zod/v4/core/json-schema';
+import type { JSONSchema as JSONSchemaOfZod } from 'zod/v4/core';
+
+type JSONSchema = JSONSchemaOfZod.JSONSchema;
 
 /**
  * .what = a domain-object captured from an introspected `x-domain-object` pragma,

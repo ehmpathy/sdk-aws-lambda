@@ -1,6 +1,6 @@
 import { UnexpectedCodePathError } from 'helpful-errors';
 
-import { LambdaEndpoint } from '../../domain.objects/LambdaEndpoint';
+import { LambdaEndpoint } from '@/src/domain.objects/LambdaEndpoint';
 
 /**
  * .what = builds a LambdaEndpoint from either its natural-key parts or its slug

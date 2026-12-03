@@ -1,6 +1,6 @@
-import type { LambdaEndpoint } from '../../domain.objects/LambdaEndpoint';
-import type { LambdaEndpointSchema } from '../../domain.objects/LambdaEndpointSchema';
-import { LambdaIntrospectionNotSupportedError } from '../../domain.objects/LambdaIntrospectionNotSupportedError';
+import type { LambdaEndpoint } from '@/src/domain.objects/LambdaEndpoint';
+import type { LambdaEndpointSchema } from '@/src/domain.objects/LambdaEndpointSchema';
+import { LambdaIntrospectionNotSupportedError } from '@/src/domain.objects/LambdaIntrospectionNotSupportedError';
 
 /**
  * .what = cast a lambda response payload into a LambdaEndpointSchema

@@ -1,6 +1,7 @@
-import type { LambdaEndpoint } from '../../domain.objects/LambdaEndpoint';
-import { LambdaEndpointError } from '../../domain.objects/LambdaEndpointError';
-import type { LambdaEndpointRefusal } from '../../domain.objects/LambdaEndpointRefusal';
+import type { LambdaEndpoint } from '@/src/domain.objects/LambdaEndpoint';
+import { LambdaEndpointError } from '@/src/domain.objects/LambdaEndpointError';
+import type { LambdaEndpointRefusal } from '@/src/domain.objects/LambdaEndpointRefusal';
+
 import { asErrorFromPeerRefusal } from './error/asErrorFromPeerRefusal';
 import {
   getIsAncientErrorResponse,

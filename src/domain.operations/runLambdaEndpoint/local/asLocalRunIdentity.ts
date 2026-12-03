@@ -3,8 +3,8 @@ import type { Context } from 'aws-lambda';
 import {
   AWS_ACCOUNT_SYNTHETIC,
   AWS_REGION_SYNTHETIC,
-} from '../../../domain.objects/AwsIdentitySynthetic';
-import type { LambdaEndpoint } from '../../../domain.objects/LambdaEndpoint';
+} from '@/src/domain.objects/AwsIdentitySynthetic';
+import type { LambdaEndpoint } from '@/src/domain.objects/LambdaEndpoint';
 
 /**
  * .what = casts an endpoint into the runtime identity aws would have supplied

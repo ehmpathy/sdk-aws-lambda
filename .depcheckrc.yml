@@ -2,6 +2,10 @@ ignorePatterns:
   - ".build"
   - ".agent/.actors" # gitignored per-actor brain state (plugin caches); never this package's source
   - ".claude" # a link into the actor's brain state, which holds plugin caches; never this package's source
+  - .agent/.cache
+  - .temp
+  - .agent/repo=*
+  - "!.agent/repo=.this"
 ignores:
   - depcheck
   - declapract
@@ -37,3 +41,10 @@ ignores:
   - yalc
   - simple-in-memory-cache # type-only import in askLambdaEndpoint context, depcheck can't detect
   - "@middy/http-json-body-parser" # body parse done in genApiGatewayEventNormalizationMiddleware; dep kept for future alignment
+  - "@/*"
+  - "@/.*"
+  - rhachet*
+  - declastruct-aws
+  - declastruct-unix-network
+  - type-fns
+  - yaml

@@ -1,5 +1,6 @@
-import type { LambdaEndpointSchema } from '../../../domain.objects/LambdaEndpointSchema';
-import { asMechanismFnSource } from '../gen.mechanism/asMechanismFnSource';
+import type { LambdaEndpointSchema } from '@/src/domain.objects/LambdaEndpointSchema';
+import { asMechanismFnSource } from '@/src/domain.operations/genServiceSdk/gen.mechanism/asMechanismFnSource';
+
 import { banner } from './banner';
 
 /**

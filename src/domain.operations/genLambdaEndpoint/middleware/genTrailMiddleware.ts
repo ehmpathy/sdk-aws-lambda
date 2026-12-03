@@ -7,9 +7,10 @@ import {
   type LogTrail,
 } from 'sdk-logs';
 
-import type { TrailCarrier } from '../../../domain.objects/TrailCarrier';
-import { getOneTrailExidFromHeaders } from '../../lambdaEndpointWire/frame/getOneTrailExidFromHeaders';
-import { isTrailExidHeaderMalformed } from '../../lambdaEndpointWire/frame/isTrailExidHeaderMalformed';
+import type { TrailCarrier } from '@/src/domain.objects/TrailCarrier';
+import { getOneTrailExidFromHeaders } from '@/src/domain.operations/lambdaEndpointWire/frame/getOneTrailExidFromHeaders';
+import { isTrailExidHeaderMalformed } from '@/src/domain.operations/lambdaEndpointWire/frame/isTrailExidHeaderMalformed';
+
 import { getUnwrappedEventWithExid } from './getUnwrappedEventWithExid';
 
 /**

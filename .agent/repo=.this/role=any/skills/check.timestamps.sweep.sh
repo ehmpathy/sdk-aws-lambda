@@ -1,21 +1,21 @@
 #!/usr/bin/env bash
 ######################################################################
-# .what = scan every unstaged change (modified + untracked, gitignore
-#         honored) with the timestamp hook's own patterns, before a stage
+# .what = scan every changed file (staged, modified, untracked;
+#         gitignore honored) with the timestamp hook's own patterns,
+#         and list every hit at once
 #
-# .why  = .husky/check.timestamps.sh reads only the STAGED set, so a
-#         clock time in a new file surfaces at commit, late. this runs
-#         the same patterns over the whole worktree changeset, early
+# .why  = .husky/check.timestamps.sh halts on the FIRST staged hit, so
+#         a changeset with many stamps costs one failed commit per file.
+#         this runs the same patterns over the whole changeset, early
 #
 # usage:
 #   rhx check.timestamps.sweep
 #
 # guarantee:
-#   - patterns are read from .husky/check.timestamps.sh itself, never
-#     copied, so the two cannot drift on what a clock time is
-#   - the exempt-path skip (.ts/.sh) and the duration strip are
-#     restated here, not read; keep them level with the hook by hand
-#     (the hook's own header bars its skip list from a widen)
+#   - every top-level pattern assignment is read from the hook itself,
+#     never copied, so the two cannot drift on what a clock time is
+#   - no path is skipped: the hook has zero exemptions, and so does this
+#   - the duration strip mirrors the hook's (sed, group 1 kept, bytes)
 #   - exit 0 = clean, 2 = a clock time found (each listed), 1 = malfunction
 ######################################################################
 set -euo pipefail
@@ -26,37 +26,54 @@ if [ ! -f "$HOOK" ]; then
   exit 1
 fi
 
-# load the hook's pattern assignments (and only those)
-if ! PATTERNS=$(grep -E '^(CLOCK_COLON|CLOCK_DASH|ZONE|TIMESTAMP_PATTERN|DURATION_PATTERN)=' "$HOOK"); then
+# load the hook's top-level assignments (each a literal or a printf), in order, so every
+# composed form (H24, FORM_*, TIMESTAMP_PATTERN, DURATION_PATTERN) is defined
+if ! PATTERNS=$(grep -E '^[A-Z][A-Z0-9_]*=' "$HOOK"); then
   printf '💥 MalfunctionError: could not read the patterns from %s\n' "$HOOK" >&2
   exit 1
 fi
 eval "$PATTERNS"
+if [ -z "${TIMESTAMP_PATTERN:-}" ] || [ -z "${DURATION_PATTERN:-}" ]; then
+  printf '💥 MalfunctionError: %s declares no TIMESTAMP_PATTERN or DURATION_PATTERN\n' "$HOOK" >&2
+  exit 1
+fi
 
-# collect changed files: tracked modifications + untracked, gitignore honored
-if ! FILES=$(git -c core.quotepath=off ls-files --modified --others --exclude-standard); then
+# collect changed files: staged + tracked modifications + untracked, gitignore honored
+if ! STAGED=$(git -c core.quotepath=off diff --cached --no-renames --name-only --diff-filter=ACMT); then
+  printf '💥 MalfunctionError: git diff --cached failed\n' >&2
+  exit 1
+fi
+if ! UNSTAGED=$(git -c core.quotepath=off ls-files --modified --others --exclude-standard); then
   printf '💥 MalfunctionError: git ls-files failed\n' >&2
   exit 1
 fi
+FILES=$(printf '%s\n%s\n' "$STAGED" "$UNSTAGED" | sort -u)
 
 FOUND=0
 while IFS= read -r file; do
   [ -n "$file" ] || continue
   [ -f "$file" ] || continue
-  case "$file" in
-    *.ts | *.sh) continue ;;
-  esac
-  match=$(sed -E "s/$DURATION_PATTERN//g" "$file" | grep -nIE "$TIMESTAMP_PATTERN" || true)
+
+  # strip iso durations, then scan; grep exits 1 on no match, 2 on a fault
+  stripped=$(LC_ALL=C sed -E "s/$DURATION_PATTERN/\1/g" "$file")
+  status=0
+  match=$(printf '%s\n' "$stripped" | LC_ALL=C grep -nIE "$TIMESTAMP_PATTERN") || status=$?
+  if [ "$status" -gt 1 ]; then
+    printf '💥 MalfunctionError: grep faulted on %s\n' "$file" >&2
+    exit 1
+  fi
+
+  # list each hit by line number only, since a line may also carry a key
   if [ -n "$match" ]; then
     FOUND=1
-    while IFS= read -r line; do
-      printf '   ├─ %s:%s\n' "$file" "$line"
+    while IFS= read -r hit; do
+      printf '   ├─ %s:%s\n' "$file" "${hit%%:*}"
     done <<<"$match"
   fi
 done <<<"$FILES"
 
 if [ "$FOUND" -eq 1 ]; then
-  printf '✋ ConstraintError: clock times found in changed files (listed above); mask each (e.g. 12:3x, [timestamp])\n' >&2
+  printf '✋ ConstraintError: clock times found in changed files (listed above); build each at runtime, or mask it (e.g. [timestamp])\n' >&2
   exit 2
 fi
-printf '🐢 clean — no clock time in any changed non-.ts/.sh file\n'
+printf '🐢 clean — no clock time in any changed file\n'

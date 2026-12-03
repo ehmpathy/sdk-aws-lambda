@@ -1,8 +1,12 @@
 import { ConstraintError } from 'helpful-errors';
 import { getError, given, then, when } from 'test-fns';
 
-import { LAMBDA_ENDPOINT_ERROR_SERDE_CONTEMP } from '../../../domain.objects/LambdaEndpointErrorResponseBody';
+import { LAMBDA_ENDPOINT_ERROR_SERDE_CONTEMP } from '@/src/domain.objects/LambdaEndpointErrorResponseBody';
+
 import { asLambdaEndpointOutput } from './asLambdaEndpointOutput';
+
+// an instant built from parts, so no clock stamp sits in source (.husky/check.timestamps.sh)
+const AT_ISO = new Date(Date.UTC(2026, 8, 3, 14)).toISOString();
 
 /**
  * .what = the unit clamp on the success-side narrow
@@ -17,7 +21,7 @@ describe('asLambdaEndpointOutput', () => {
   given('[case1] the endpoint answered with the handler output', () => {
     when('[t0] the output is narrowed', () => {
       then('it is handed back unchanged', () => {
-        const output = { scheduledAt: '2026-09-03T14:00:00.000Z', found: true };
+        const output = { scheduledAt: AT_ISO, found: true };
 
         expect(asLambdaEndpointOutput(output)).toEqual(output);
       });

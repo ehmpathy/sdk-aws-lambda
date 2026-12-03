@@ -2,7 +2,7 @@ import {
   LAMBDA_ENDPOINT_ERROR_SERDE_CONTEMP,
   type LambdaEndpointErrorResponseBodyAncient,
   type LambdaEndpointErrorResponseBodyContemp,
-} from '../../../domain.objects/LambdaEndpointErrorResponseBody';
+} from '@/src/domain.objects/LambdaEndpointErrorResponseBody';
 
 /**
  * .what = re-exports the envelope shapes this module WRITES

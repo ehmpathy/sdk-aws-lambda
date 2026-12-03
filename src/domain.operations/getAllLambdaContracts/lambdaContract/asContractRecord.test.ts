@@ -1,6 +1,7 @@
 import { given, then, when } from 'test-fns';
 
-import type { LambdaEndpointSchema } from '../../../domain.objects/LambdaEndpointSchema';
+import type { LambdaEndpointSchema } from '@/src/domain.objects/LambdaEndpointSchema';
+
 import { asContractRecord } from './asContractRecord';
 
 describe('asContractRecord', () => {

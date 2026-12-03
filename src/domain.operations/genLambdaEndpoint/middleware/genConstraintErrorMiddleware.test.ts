@@ -1,7 +1,8 @@
 import { BadRequestError, ConstraintError } from 'helpful-errors';
 import { given, then, when } from 'test-fns';
 
-import { LAMBDA_ENDPOINT_ERROR_SERDE_CONTEMP } from '../../../domain.objects/LambdaEndpointErrorResponseBody';
+import { LAMBDA_ENDPOINT_ERROR_SERDE_CONTEMP } from '@/src/domain.objects/LambdaEndpointErrorResponseBody';
+
 import { genConstraintErrorMiddleware } from './genConstraintErrorMiddleware';
 
 describe('genConstraintErrorMiddleware', () => {

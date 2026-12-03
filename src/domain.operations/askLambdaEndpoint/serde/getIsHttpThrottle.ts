@@ -1,4 +1,4 @@
-import { HttpStatusCode } from '../../../domain.objects/HttpStatusCode';
+import { HttpStatusCode } from '@/src/domain.objects/HttpStatusCode';
 
 /**
  * .what = whether an http status asks the caller to wait, never to fix the request

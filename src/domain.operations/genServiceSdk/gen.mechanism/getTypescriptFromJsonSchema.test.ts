@@ -1,5 +1,7 @@
 import { given, then, when } from 'test-fns';
-import type { JSONSchema } from 'zod/v4/core/json-schema';
+import type { JSONSchema as JSONSchemaOfZod } from 'zod/v4/core';
+
+type JSONSchema = JSONSchemaOfZod.JSONSchema;
 
 import {
   getRefGenericsUsed,

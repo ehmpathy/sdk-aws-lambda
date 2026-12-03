@@ -1,7 +1,8 @@
 import { UnexpectedCodePathError } from 'helpful-errors';
 import { getError, given, then, when } from 'test-fns';
 
-import { LambdaEndpoint } from '../../domain.objects/LambdaEndpoint';
+import { LambdaEndpoint } from '@/src/domain.objects/LambdaEndpoint';
+
 import { asLambdaEndpoint } from './asLambdaEndpoint';
 
 describe('asLambdaEndpoint', () => {

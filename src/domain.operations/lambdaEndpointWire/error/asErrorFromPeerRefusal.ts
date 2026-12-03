@@ -1,10 +1,10 @@
 import { ConstraintError, UnexpectedCodePathError } from 'helpful-errors';
 
-import type { LambdaEndpointRefusal } from '../../../domain.objects/LambdaEndpointRefusal';
+import type { LambdaEndpointRefusal } from '@/src/domain.objects/LambdaEndpointRefusal';
 import {
   LambdaEndpointRefusedError,
   type LambdaEndpointRefusedErrorMetadata,
-} from '../../../domain.objects/LambdaEndpointRefusedError';
+} from '@/src/domain.objects/LambdaEndpointRefusedError';
 
 /**
  * .what = casts a peer endpoint's refusal into the error its caller throws

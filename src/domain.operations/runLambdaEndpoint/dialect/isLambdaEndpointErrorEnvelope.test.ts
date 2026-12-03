@@ -1,7 +1,8 @@
 import { ConstraintError } from 'helpful-errors';
 import { getError, given, then, when } from 'test-fns';
 
-import { LAMBDA_ENDPOINT_ERROR_SERDE_CONTEMP_PREFIX } from '../../../domain.objects/LambdaEndpointErrorResponseBody';
+import { LAMBDA_ENDPOINT_ERROR_SERDE_CONTEMP_PREFIX } from '@/src/domain.objects/LambdaEndpointErrorResponseBody';
+
 import {
   asLambdaEndpointErrorEnvelopeAncient,
   asLambdaEndpointErrorEnvelopeContemp,

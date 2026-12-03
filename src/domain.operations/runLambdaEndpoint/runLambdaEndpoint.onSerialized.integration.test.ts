@@ -2,10 +2,11 @@ import { ConstraintError } from 'helpful-errors';
 import { genContextLogTrail } from 'sdk-logs';
 import { genTempDir, getError, given, then, when } from 'test-fns';
 
+import { asLambdaEvent } from '@/src/domain.operations/asLambdaEvent/asLambdaEvent';
+import { getIsWrappedPayload } from '@/src/domain.operations/lambdaEndpointWire/frame/getIsWrappedPayload';
+
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { asLambdaEvent } from '../asLambdaEvent/asLambdaEvent';
-import { getIsWrappedPayload } from '../lambdaEndpointWire/frame/getIsWrappedPayload';
 import { onReferenced } from './runLambdaEndpoint.onReferenced';
 import { onSerialized } from './runLambdaEndpoint.onSerialized';
 

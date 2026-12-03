@@ -1,6 +1,7 @@
 import { ConstraintError } from 'helpful-errors';
 
-import type { LambdaEndpointDialect } from '../../../domain.objects/LambdaEndpointDialect';
+import type { LambdaEndpointDialect } from '@/src/domain.objects/LambdaEndpointDialect';
+
 import { isLambdaEndpointErrorEnvelopeAnyDialect } from './isLambdaEndpointErrorEnvelope';
 import type { LambdaEndpointErrorEnvelope } from './LambdaEndpointRunOutput';
 
@@ -69,8 +70,9 @@ const isLambdaEndpointOutput = <TRun>(
  *
  * @example
  * ```ts
+ * // the handler returns { scheduledAt }, a Date
  * const res = await runLambdaEndpoint.onReferenced({ event, handler });
- * expect(asLambdaEndpointOutput(res).scheduledAt).toEqual('2026-09-03T14:00:00.000Z');
+ * expect(asLambdaEndpointOutput(res).scheduledAt).toEqual(scheduledAt.toISOString());
  * ```
  */
 export const asLambdaEndpointOutput = <TRun>(

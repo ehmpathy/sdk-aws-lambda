@@ -1,7 +1,6 @@
 {
   "compilerOptions": {
     "declaration": true,
-    "importsNotUsedAsValues": "remove",
     "noPropertyAccessFromIndexSignature": false,
     "noUnusedLocals": false,
     "noUnusedParameters": false,
@@ -16,17 +15,17 @@
       "es2022"
     ],
     "incremental": true,
-    "module": "commonjs",
-    "moduleResolution": "node",
-    "baseUrl": ".",
+    "module": "node16",
+    "moduleResolution": "node16",
     "paths": {
       "@/*": [
-        "*"
-      ],
-      "@src/*": [
-        "src/*"
+        "./*"
       ]
-    }
+    },
+    "types": [
+      "node",
+      "jest"
+    ]
   },
   "extends": [
     "@tsconfig/strictest/tsconfig.json",
@@ -36,6 +35,7 @@
     "**/*.ts"
   ],
   "exclude": [
+    ".agent/.cache",
     "dist",
     "coverage",
     "node_modules"

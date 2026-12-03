@@ -101,7 +101,7 @@ const getCountOfCallSites = (input: { text: string }): number =>
 
 /** a test file, by this repo's own suffixes */
 const isPathOfTestFile = (path: string): boolean =>
-  path.endsWith('.test.ts') || path.includes('__test_assets__/');
+  path.endsWith('.test.ts') || path.includes('.test.assets/');
 
 describe('the one door to z.toJSONSchema', () => {
   given('[case1] the whole `src/` tree, read off disk', () => {

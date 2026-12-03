@@ -13,8 +13,9 @@
 import { genContextLogTrail } from 'sdk-logs';
 import { getError, given, then, useThen, when } from 'test-fns';
 
-import { LambdaFunctionNotFoundError } from '../../domain.objects/LambdaFunctionNotFoundError';
-import { LambdaIntrospectionBlockedError } from '../../domain.objects/LambdaIntrospectionBlockedError';
+import { LambdaFunctionNotFoundError } from '@/src/domain.objects/LambdaFunctionNotFoundError';
+import { LambdaIntrospectionBlockedError } from '@/src/domain.objects/LambdaIntrospectionBlockedError';
+
 import { getOneLambdaContract } from './getOneLambdaContract';
 
 const { log } = genContextLogTrail({ trail: null, env: null });

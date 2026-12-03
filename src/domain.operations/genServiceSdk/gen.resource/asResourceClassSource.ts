@@ -1,7 +1,7 @@
 import type { DomainObjectKind } from 'domain-objects';
 
-import type { DomainObjectCaptured } from '../../../domain.objects/DomainObjectCaptured';
-import { getTypescriptFromJsonSchema } from '../gen.mechanism/getTypescriptFromJsonSchema';
+import type { DomainObjectCaptured } from '@/src/domain.objects/DomainObjectCaptured';
+import { getTypescriptFromJsonSchema } from '@/src/domain.operations/genServiceSdk/gen.mechanism/getTypescriptFromJsonSchema';
 
 /**
  * .what = the domain-objects base class each `kind` maps to

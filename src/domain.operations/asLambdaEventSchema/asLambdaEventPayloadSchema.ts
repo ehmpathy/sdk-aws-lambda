@@ -1,6 +1,6 @@
 import { type ZodType, z } from 'zod';
 
-import { getParsedJson } from '../lambdaEndpointWire/serde/getParsedJson';
+import { getParsedJson } from '@/src/domain.operations/lambdaEndpointWire/serde/getParsedJson';
 
 /**
  * .what = what `deserialize` means when a caller declares none

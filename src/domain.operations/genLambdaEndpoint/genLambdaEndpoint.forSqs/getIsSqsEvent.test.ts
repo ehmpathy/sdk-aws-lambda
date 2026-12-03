@@ -1,6 +1,7 @@
 import { given, then, when } from 'test-fns';
 
-import { asSqsEvent } from '../../../__test_assets__/asSqsEvent';
+import { asSqsEvent } from '@/src/.test.assets/asSqsEvent';
+
 import { getIsSqsEvent } from './getIsSqsEvent';
 
 describe('getIsSqsEvent', () => {

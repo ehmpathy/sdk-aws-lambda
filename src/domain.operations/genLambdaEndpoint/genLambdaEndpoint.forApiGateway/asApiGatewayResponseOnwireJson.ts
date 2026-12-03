@@ -1,4 +1,4 @@
-import type { ApiGatewayResponseOnwire } from '../../../domain.objects/ApiGatewayResponseOnwire';
+import type { ApiGatewayResponseOnwire } from '@/src/domain.objects/ApiGatewayResponseOnwire';
 
 /**
  * .what = the response wire for a body this family must encode itself, as json

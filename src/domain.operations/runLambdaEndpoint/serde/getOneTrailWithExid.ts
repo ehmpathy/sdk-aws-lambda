@@ -1,4 +1,4 @@
-import { getExidFromContext } from '../../lambdaEndpointWire/context/getExidFromContext';
+import { getExidFromContext } from '@/src/domain.operations/lambdaEndpointWire/context/getExidFromContext';
 
 /**
  * .what = the caller's trail, with an exid guaranteed — the caller's own, or a generated one

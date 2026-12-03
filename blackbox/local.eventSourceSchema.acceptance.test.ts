@@ -162,12 +162,13 @@ describe('asLambdaEventSchema, via the public surface', () => {
         ],
       });
       const outcome = useThen('the invoke completes', async () =>
-        withWarnLines({ step: async () =>
-          runLambdaEndpoint.onReferenced({
-            handler,
-            struct: { payload: 'ancient' },
-            event,
-          }),
+        withWarnLines({
+          step: async () =>
+            runLambdaEndpoint.onReferenced({
+              handler,
+              struct: { payload: 'ancient' },
+              event,
+            }),
         }),
       );
       then('the line names the MessageId of the notice sns sent', () => {
@@ -237,12 +238,13 @@ describe('asLambdaEventSchema, via the public surface', () => {
         records: ['1700000000\t/a\t200', 'not a log line'],
       });
       const outcome = useThen('the invoke completes', async () =>
-        withWarnLines({ step: async () =>
-          runLambdaEndpoint.onReferenced({
-            handler,
-            struct: { payload: 'ancient' },
-            event,
-          }),
+        withWarnLines({
+          step: async () =>
+            runLambdaEndpoint.onReferenced({
+              handler,
+              struct: { payload: 'ancient' },
+              event,
+            }),
         }),
       );
       then('the line names the eventID of every record kinesis sent', () => {
@@ -378,7 +380,10 @@ describe('asLambdaEventSchema, via the public surface', () => {
           handler,
           struct: { payload: 'ancient' },
           event: asLambdaEvent.fromKinesis({
-            records: [JSON.stringify({ url: '/a' }), JSON.stringify({ url: '/b' })],
+            records: [
+              JSON.stringify({ url: '/a' }),
+              JSON.stringify({ url: '/b' }),
+            ],
           }),
         }),
       );
@@ -388,55 +393,73 @@ describe('asLambdaEventSchema, via the public surface', () => {
       });
     });
 
-    when('[t1] the stream sends text, but the schema was left on the json default', () => {
-      const outcome = useThen('the invoke completes', async () =>
-        withWarnLines({
-          step: async () =>
-            runLambdaEndpoint.onReferenced({
-              handler,
-              struct: { payload: 'ancient' },
-              event: asLambdaEvent.fromKinesis({
-                records: ['1700000000\t/a\t200'],
+    when(
+      '[t1] the stream sends text, but the schema was left on the json default',
+      () => {
+        const outcome = useThen('the invoke completes', async () =>
+          withWarnLines({
+            step: async () =>
+              runLambdaEndpoint.onReferenced({
+                handler,
+                struct: { payload: 'ancient' },
+                event: asLambdaEvent.fromKinesis({
+                  records: ['1700000000\t/a\t200'],
+                }),
               }),
-            }),
-        }),
-      );
-      then('the batch is acknowledged, and the refusal line names the opt-out', () => {
-        expect(outcome.result).toMatchObject({ errorType: 'BadRequestError' });
-        const line = asRefusedLineMasked({ lines: outcome.lines });
-        expect(JSON.stringify(line)).toContain('deserialize: { payload: false }');
-        expect({ result: outcome.result, line }).toMatchSnapshot();
-      });
-    });
-
-    when('[t2] the handler itself refuses the batch with a ConstraintError', () => {
-      const outcome = useThen('the invoke completes', async () =>
-        withWarnLines({
-          step: async () =>
-            runLambdaEndpoint.onReferenced({
-              handler,
-              struct: { payload: 'ancient' },
-              event: asLambdaEvent.fromKinesis({
-                records: [JSON.stringify({ url: '/blocked' })],
-              }),
-            }),
-        }),
-      );
-      then('the batch is acknowledged, and the refusal line names the cause', () => {
-        expect(outcome.result).toMatchObject({ errorType: 'BadRequestError' });
-        const line = asRefusedLineMasked({ lines: outcome.lines });
-        expect(line).toMatchObject({
-          level: 'warn',
-          metadata: {
-            source: 'kinesis',
-            ids: ['<id:0>'],
-            class: 'ConstraintError',
-            issues: [],
+          }),
+        );
+        then(
+          'the batch is acknowledged, and the refusal line names the opt-out',
+          () => {
+            expect(outcome.result).toMatchObject({
+              errorType: 'BadRequestError',
+            });
+            const line = asRefusedLineMasked({ lines: outcome.lines });
+            expect(JSON.stringify(line)).toContain(
+              'deserialize: { payload: false }',
+            );
+            expect({ result: outcome.result, line }).toMatchSnapshot();
           },
-        });
-        expect({ result: outcome.result, line }).toMatchSnapshot();
-      });
-    });
+        );
+      },
+    );
+
+    when(
+      '[t2] the handler itself refuses the batch with a ConstraintError',
+      () => {
+        const outcome = useThen('the invoke completes', async () =>
+          withWarnLines({
+            step: async () =>
+              runLambdaEndpoint.onReferenced({
+                handler,
+                struct: { payload: 'ancient' },
+                event: asLambdaEvent.fromKinesis({
+                  records: [JSON.stringify({ url: '/blocked' })],
+                }),
+              }),
+          }),
+        );
+        then(
+          'the batch is acknowledged, and the refusal line names the cause',
+          () => {
+            expect(outcome.result).toMatchObject({
+              errorType: 'BadRequestError',
+            });
+            const line = asRefusedLineMasked({ lines: outcome.lines });
+            expect(line).toMatchObject({
+              level: 'warn',
+              metadata: {
+                source: 'kinesis',
+                ids: ['<id:0>'],
+                class: 'ConstraintError',
+                issues: [],
+              },
+            });
+            expect({ result: outcome.result, line }).toMatchSnapshot();
+          },
+        );
+      },
+    );
   });
 
   given('[case5] an sns handler whose invoke refuses a notice', () => {
@@ -467,19 +490,24 @@ describe('asLambdaEventSchema, via the public surface', () => {
             }),
         }),
       );
-      then('the notice is acknowledged, and the refusal line names the cause', () => {
-        expect(outcome.result).toMatchObject({ errorType: 'BadRequestError' });
-        const line = asRefusedLineMasked({ lines: outcome.lines });
-        expect(line).toMatchObject({
-          level: 'warn',
-          metadata: {
-            source: 'sns',
-            ids: ['<id:0>'],
-            class: 'BadRequestError',
-          },
-        });
-        expect({ result: outcome.result, line }).toMatchSnapshot();
-      });
+      then(
+        'the notice is acknowledged, and the refusal line names the cause',
+        () => {
+          expect(outcome.result).toMatchObject({
+            errorType: 'BadRequestError',
+          });
+          const line = asRefusedLineMasked({ lines: outcome.lines });
+          expect(line).toMatchObject({
+            level: 'warn',
+            metadata: {
+              source: 'sns',
+              ids: ['<id:0>'],
+              class: 'BadRequestError',
+            },
+          });
+          expect({ result: outcome.result, line }).toMatchSnapshot();
+        },
+      );
     });
   });
 
@@ -508,17 +536,24 @@ describe('asLambdaEventSchema, via the public surface', () => {
             }),
         }),
       );
-      then('the refusal answers in the contemp body, and the line still names the id', () => {
-        expect(outcome.result).toMatchObject({
-          error: { class: 'ConstraintError' },
-        });
-        const line = asRefusedLineMasked({ lines: outcome.lines });
-        expect(line).toMatchObject({
-          level: 'warn',
-          metadata: { source: 'sns', ids: ['<id:0>'], class: 'ConstraintError' },
-        });
-        expect({ result: outcome.result, line }).toMatchSnapshot();
-      });
+      then(
+        'the refusal answers in the contemp body, and the line still names the id',
+        () => {
+          expect(outcome.result).toMatchObject({
+            error: { class: 'ConstraintError' },
+          });
+          const line = asRefusedLineMasked({ lines: outcome.lines });
+          expect(line).toMatchObject({
+            level: 'warn',
+            metadata: {
+              source: 'sns',
+              ids: ['<id:0>'],
+              class: 'ConstraintError',
+            },
+          });
+          expect({ result: outcome.result, line }).toMatchSnapshot();
+        },
+      );
     });
   });
 
@@ -590,7 +625,9 @@ describe('asLambdaEventSchema, via the public surface', () => {
       );
       then('the throw surfaces, so lambda retries the batch', () => {
         expect(caught.result.error).toBeInstanceOf(MalfunctionError);
-        expect(caught.result.error.message).toContain('the click store is down');
+        expect(caught.result.error.message).toContain(
+          'the click store is down',
+        );
       });
       then('no refusal line is written, since this is no caller fault', () => {
         expect(asRefusedLineMasked({ lines: caught.lines })).toBeNull();
@@ -622,56 +659,73 @@ describe('asLambdaEventSchema, via the public surface', () => {
           event: { introspect: 'schema' } as never,
         }),
       );
-      then('the published input is the wire face: data a string, not the decoded shape', () => {
-        const published = JSON.stringify(result);
-        expect(published).toContain('"Records"');
-        expect(published).toContain('"aws:kinesis"');
-        expect(published).toContain('"data":{"type":"string"');
-        expect(published).not.toContain('"url"');
-        expect(result).toMatchSnapshot();
-      });
-    });
-  });
-
-  given('[case10] an envelope-only kinesis handler that reports per-record failures', () => {
-    // .why = the readme names this answer for a stream of mixed quality, under
-    //        `ReportBatchItemFailures`; the handler judges each record and names the bad ones
-    const handler = genLambdaEndpoint.forAsk({
-      schema: {
-        input: asLambdaEventSchema.fromKinesis(),
-        output: z.object({
-          batchItemFailures: z.array(z.object({ itemIdentifier: z.string() })),
-        }),
-      },
-      invoke: async ({ payload }) => ({
-        batchItemFailures: payload.Records.filter(
-          (record) =>
-            Buffer.from(record.kinesis.data, 'base64').toString('utf8') === 'bad',
-        ).map((record) => ({ itemIdentifier: record.kinesis.sequenceNumber })),
-      }),
-    });
-
-    when('[t0] kinesis delivers a batch with one bad record', () => {
-      const event = asLambdaEvent.fromKinesis({ records: ['good', 'bad'] });
-      const result = useThen('the invoke completes', async () =>
-        runLambdaEndpoint.onReferenced({
-          handler,
-          struct: { payload: 'ancient' },
-          event,
-        }),
+      then(
+        'the published input is the wire face: data a string, not the decoded shape',
+        () => {
+          const published = JSON.stringify(result);
+          expect(published).toContain('"Records"');
+          expect(published).toContain('"aws:kinesis"');
+          expect(published).toContain('"data":{"type":"string"');
+          expect(published).not.toContain('"url"');
+          expect(result).toMatchSnapshot();
+        },
       );
-      then('the answer names only the bad record, by its sequence number', () => {
-        expect(result).toEqual({
-          batchItemFailures: [
-            { itemIdentifier: event.Records[1]!.kinesis.sequenceNumber },
-          ],
-        });
-        expect(
-          asLambdaEndpointOutput(result).batchItemFailures.map(
-            (failure, index) => ({ ...failure, itemIdentifier: `<seq:${index}>` }),
-          ),
-        ).toMatchSnapshot();
-      });
     });
   });
+
+  given(
+    '[case10] an envelope-only kinesis handler that reports per-record failures',
+    () => {
+      // .why = the readme names this answer for a stream of mixed quality, under
+      //        `ReportBatchItemFailures`; the handler judges each record and names the bad ones
+      const handler = genLambdaEndpoint.forAsk({
+        schema: {
+          input: asLambdaEventSchema.fromKinesis(),
+          output: z.object({
+            batchItemFailures: z.array(
+              z.object({ itemIdentifier: z.string() }),
+            ),
+          }),
+        },
+        invoke: async ({ payload }) => ({
+          batchItemFailures: payload.Records.filter(
+            (record) =>
+              Buffer.from(record.kinesis.data, 'base64').toString('utf8') ===
+              'bad',
+          ).map((record) => ({
+            itemIdentifier: record.kinesis.sequenceNumber,
+          })),
+        }),
+      });
+
+      when('[t0] kinesis delivers a batch with one bad record', () => {
+        const event = asLambdaEvent.fromKinesis({ records: ['good', 'bad'] });
+        const result = useThen('the invoke completes', async () =>
+          runLambdaEndpoint.onReferenced({
+            handler,
+            struct: { payload: 'ancient' },
+            event,
+          }),
+        );
+        then(
+          'the answer names only the bad record, by its sequence number',
+          () => {
+            expect(result).toEqual({
+              batchItemFailures: [
+                { itemIdentifier: event.Records[1]!.kinesis.sequenceNumber },
+              ],
+            });
+            expect(
+              asLambdaEndpointOutput(result).batchItemFailures.map(
+                (failure, index) => ({
+                  ...failure,
+                  itemIdentifier: `<seq:${index}>`,
+                }),
+              ),
+            ).toMatchSnapshot();
+          },
+        );
+      });
+    },
+  );
 });

@@ -1,4 +1,4 @@
-import type { LambdaEndpointSchema } from '../../../domain.objects/LambdaEndpointSchema';
+import type { LambdaEndpointSchema } from '@/src/domain.objects/LambdaEndpointSchema';
 
 /**
  * .what = transform array of [functionName, schema] tuples to Record

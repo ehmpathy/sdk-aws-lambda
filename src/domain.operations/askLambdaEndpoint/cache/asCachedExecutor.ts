@@ -5,7 +5,7 @@ import {
   executeLambdaInvocation,
   type InvocationContext,
   type InvocationInput,
-} from '../invoke/executeLambdaInvocation';
+} from '@/src/domain.operations/askLambdaEndpoint/invoke/executeLambdaInvocation';
 
 /**
  * .what = executor type for lambda invocation

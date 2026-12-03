@@ -1,7 +1,8 @@
+import type { ContextAwsLambdaCaller } from '@/src/domain.objects/ContextAwsLambdaCaller';
+import type { GeneratedFile } from '@/src/domain.objects/GeneratedFile';
+import { getAllLambdaContracts } from '@/src/domain.operations/getAllLambdaContracts/getAllLambdaContracts';
+
 import { join } from 'node:path';
-import type { ContextAwsLambdaCaller } from '../../domain.objects/ContextAwsLambdaCaller';
-import type { GeneratedFile } from '../../domain.objects/GeneratedFile';
-import { getAllLambdaContracts } from '../getAllLambdaContracts/getAllLambdaContracts';
 import { asServiceSymbols } from './asServiceSymbols/asServiceSymbols';
 import { asBarrelFileSource } from './gen.file/asBarrelFileSource';
 import { asMechanismsFileSource } from './gen.file/asMechanismsFileSource';

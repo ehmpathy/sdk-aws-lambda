@@ -1,7 +1,8 @@
 import { MalfunctionError, UnexpectedCodePathError } from 'helpful-errors';
 import { getError, given, then, when } from 'test-fns';
 
-import { getIsConstraintError } from '../../genLambdaEndpoint/middleware/getIsConstraintError';
+import { getIsConstraintError } from '@/src/domain.operations/genLambdaEndpoint/middleware/getIsConstraintError';
+
 import { asLambdaEndpointRefusal } from './asLambdaEndpointRefusal';
 
 const TEST_CASES_HONORED: Array<{

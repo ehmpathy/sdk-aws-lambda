@@ -1,9 +1,10 @@
 import { given, then, when } from 'test-fns';
 
+import { asCodeWithoutComments } from '@/src/.test.assets/getAllReachableSources';
+import { getAllSourcesInTree } from '@/src/.test.assets/getAllSourcesInTree';
+
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { asCodeWithoutComments } from '../__test_assets__/getAllReachableSources';
-import { getAllSourcesInTree } from '../__test_assets__/getAllSourcesInTree';
 import {
   AWS_ACCOUNT_SYNTHETIC,
   AWS_REGION_SYNTHETIC,

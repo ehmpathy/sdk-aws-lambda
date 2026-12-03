@@ -2,16 +2,16 @@ import { ConstraintError, MalfunctionError } from 'helpful-errors';
 import { given, then, useBeforeAll, useThen, when } from 'test-fns';
 import { z } from 'zod';
 
-import { genApiGatewayProxyHarness } from '../src/__test_assets__/genApiGatewayProxyHarness';
+import { genApiGatewayProxyHarness } from '../src/.test.assets/genApiGatewayProxyHarness';
 import {
   asApiGatewayResponseSchema,
-  asLambdaEvent,
   askLambdaEndpoint,
+  asLambdaEvent,
   type EndpointOperation,
   genLambdaEndpoint,
   runLambdaEndpoint,
 } from '../src/index';
-import { asLogLineMasked } from './__test_assets__/asLogLineMasked';
+import { asLogLineMasked } from './.test.assets/asLogLineMasked';
 
 /**
  * .what = runs one call through the export a consumer imports, and records the lines on-call reads
@@ -94,7 +94,9 @@ const runOnceForAsk = async (input: {
  * .what = a real `forApiGateway` peer over http that refuses a spot shorter than 3 characters
  * .why = the refusal a handler throws is then the one a consumer logs, never a hand-built one
  */
-const genForecastPeer = async (): ReturnType<typeof genApiGatewayProxyHarness> =>
+const genForecastPeer = async (): ReturnType<
+  typeof genApiGatewayProxyHarness
+> =>
   genApiGatewayProxyHarness({
     handler: genLambdaEndpoint.forApiGateway({
       schema: {
@@ -231,18 +233,24 @@ describe('the failure log level of an endpoint', () => {
         expect(outcome.invokeRejected).toEqual(true);
       });
 
-      then('the peer line is at warn; the handler writes handler.output and handler.error each at error', () => {
-        expect(asLevels(outcome)).toEqual([
-          { console: 'warn', message: 'handler.output', level: 'warn' },
-          { console: 'warn', message: 'handler.output', level: 'error' },
-          { console: 'warn', message: 'handler.error', level: 'error' },
-        ]);
-      });
+      then(
+        'the peer line is at warn; the handler writes handler.output and handler.error each at error',
+        () => {
+          expect(asLevels(outcome)).toEqual([
+            { console: 'warn', message: 'handler.output', level: 'warn' },
+            { console: 'warn', message: 'handler.output', level: 'error' },
+            { console: 'warn', message: 'handler.error', level: 'error' },
+          ]);
+        },
+      );
 
       then('the handler line names the peer refusal and the opt-in', () => {
         const errorMessage = String(
-          (outcome.lines[1]?.line.metadata as { errorMessage?: unknown } | undefined)
-            ?.errorMessage,
+          (
+            outcome.lines[1]?.line.metadata as
+              | { errorMessage?: unknown }
+              | undefined
+          )?.errorMessage,
         );
         expect(errorMessage).toContain('LambdaEndpointRefusedError');
         expect(errorMessage).toContain('refused the request');
@@ -267,21 +275,30 @@ describe('the failure log level of an endpoint', () => {
         }),
       );
 
-      then('the peer line and the handler line are each at warn, and no handler.error', () => {
-        expect(asLevels(outcome)).toEqual([
-          { console: 'warn', message: 'handler.output', level: 'warn' },
-          { console: 'warn', message: 'handler.output', level: 'warn' },
-        ]);
-      });
+      then(
+        'the peer line and the handler line are each at warn, and no handler.error',
+        () => {
+          expect(asLevels(outcome)).toEqual([
+            { console: 'warn', message: 'handler.output', level: 'warn' },
+            { console: 'warn', message: 'handler.output', level: 'warn' },
+          ]);
+        },
+      );
 
-      then('the handler line holds the peer ConstraintError, with no refusal wrap', () => {
-        const errorMessage = String(
-          (outcome.lines[1]?.line.metadata as { errorMessage?: unknown } | undefined)
-            ?.errorMessage,
-        );
-        expect(errorMessage).toContain('ConstraintError');
-        expect(errorMessage).not.toContain('refused the request');
-      });
+      then(
+        'the handler line holds the peer ConstraintError, with no refusal wrap',
+        () => {
+          const errorMessage = String(
+            (
+              outcome.lines[1]?.line.metadata as
+                | { errorMessage?: unknown }
+                | undefined
+            )?.errorMessage,
+          );
+          expect(errorMessage).toContain('ConstraintError');
+          expect(errorMessage).not.toContain('refused the request');
+        },
+      );
 
       then('the lines match snapshot', () => {
         expect(outcome).toMatchSnapshot();

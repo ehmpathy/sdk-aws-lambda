@@ -13,8 +13,9 @@
 import { genContextLogTrail } from 'sdk-logs';
 import { getError, given, then, useThen, when } from 'test-fns';
 
-import { LambdaIntrospectionBlockedError } from '../../domain.objects/LambdaIntrospectionBlockedError';
-import { LambdaServiceNotFoundError } from '../../domain.objects/LambdaServiceNotFoundError';
+import { LambdaIntrospectionBlockedError } from '@/src/domain.objects/LambdaIntrospectionBlockedError';
+import { LambdaServiceNotFoundError } from '@/src/domain.objects/LambdaServiceNotFoundError';
+
 import { getAllLambdaContracts } from './getAllLambdaContracts';
 
 const { log } = genContextLogTrail({ trail: null, env: null });

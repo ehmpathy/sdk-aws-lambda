@@ -1,13 +1,14 @@
 import { given, then, when } from 'test-fns';
 
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import {
   asCodeWithoutComments,
   getAllReachableSources,
-} from '../../__test_assets__/getAllReachableSources';
-import { getAllSourcesInTree } from '../../__test_assets__/getAllSourcesInTree';
-import { getIsSlugComputer } from '../../__test_assets__/getIsSlugComputer';
+} from '@/src/.test.assets/getAllReachableSources';
+import { getAllSourcesInTree } from '@/src/.test.assets/getAllSourcesInTree';
+import { getIsSlugComputer } from '@/src/.test.assets/getIsSlugComputer';
+
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 
 /**
  * .what = pins case=9's `[t3]` — the test path and the runtime path share ONE
@@ -134,14 +135,14 @@ describe('[case9] the cloud invoke path is unforked', () => {
        *        is reached from OUTSIDE that graph never enters the list — and an
        *        offender check over a list that omits the offender passes.
        *
-       * ⚠️ the fork this catches is a real one: a `__test_assets__` fixture that
+       * ⚠️ the fork this catches is a real one: a `.test.assets` fixture that
        *    built its own `LambdaClient`, so a real test invoked a real lambda
        *    through a credential chain the sdk did not own, while `[t3]` stayed
        *    green because no module in its graph imports that file.
        *
        * .note = a `.test.ts` may legitimately construct a client, so the tree
        *   check grades non-test sources. the carve-out is narrow ON PURPOSE — a
-       *   `__test_assets__` module is shared fixture code that real tests invoke,
+       *   `.test.assets` module is shared fixture code that real tests invoke,
        *   so it is graded, and it is where the fork was found.
        */
       const getAllForkers = (pattern: RegExp): string[] =>

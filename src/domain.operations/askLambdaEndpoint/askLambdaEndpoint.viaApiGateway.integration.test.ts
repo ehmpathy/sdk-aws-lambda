@@ -2,9 +2,10 @@ import { ConstraintError, MalfunctionError } from 'helpful-errors';
 import { genContextLogTrail } from 'sdk-logs';
 import { getError, given, then, useBeforeAll, when } from 'test-fns';
 
+import { LambdaEndpointRefusedError } from '@/src/domain.objects/LambdaEndpointRefusedError';
+
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import { LambdaEndpointRefusedError } from '../../domain.objects/LambdaEndpointRefusedError';
 import { askLambdaEndpoint } from './askLambdaEndpoint';
 
 const CONTEXT = genContextLogTrail({

@@ -19,15 +19,15 @@
 import { given, then, useBeforeAll, when } from 'test-fns';
 import { z } from 'zod';
 
+import { asHttpResponseSnapshot } from '../src/.test.assets/asHttpResponseSnapshot';
+import { genApiGatewayProxyHarness } from '../src/.test.assets/genApiGatewayProxyHarness';
+import { getOneHttpResponse } from '../src/.test.assets/getOneHttpResponse';
 import {
   asApiGatewayResponseSchema,
   BadRequestError,
   genLambdaEndpoint,
   HttpStatusCode,
 } from '../src/index';
-import { asHttpResponseSnapshot } from '../src/__test_assets__/asHttpResponseSnapshot';
-import { genApiGatewayProxyHarness } from '../src/__test_assets__/genApiGatewayProxyHarness';
-import { getOneHttpResponse } from '../src/__test_assets__/getOneHttpResponse';
 
 describe('an api-gateway handler owns its own wire response', () => {
   /**
@@ -81,20 +81,26 @@ describe('an api-gateway handler owns its own wire response', () => {
       });
 
       // a twiml renderer reads the form itself, so a silent parse would hand it the wrong type
-      then('the handler receives the raw form string, never a parsed object', () => {
-        expect(observed.payload).toBe(
-          'From=%2B15551234567&To=%2B15559876543&CallStatus=ringing',
-        );
-      });
+      then(
+        'the handler receives the raw form string, never a parsed object',
+        () => {
+          expect(observed.payload).toBe(
+            'From=%2B15551234567&To=%2B15559876543&CallStatus=ringing',
+          );
+        },
+      );
 
       then('the wire body is empty — never the json-quoted `""`', () => {
         expect(wire.text).toBe('');
       });
 
-      then('the wire carries no content-type — no bytes exist to describe', () => {
-        // a content-type that contradicts the body is the twilio 11200 shape
-        expect(wire.headers['content-type']).toBeUndefined();
-      });
+      then(
+        'the wire carries no content-type — no bytes exist to describe',
+        () => {
+          // a content-type that contradicts the body is the twilio 11200 shape
+          expect(wire.headers['content-type']).toBeUndefined();
+        },
+      );
 
       then('the whole wire response is what a reviewer expects', () => {
         expect(asHttpResponseSnapshot({ wire })).toMatchSnapshot();
@@ -173,65 +179,77 @@ describe('an api-gateway handler owns its own wire response', () => {
         expect(wire.status).toBe(200);
       });
 
-      then('the wire carries text/xml, never a re-stamped application/json', () => {
-        // a content-type that contradicts the body is exactly what raises twilio 11200
-        expect(wire.headers['content-type']).toContain('text/xml');
-      });
-
-      then('the wire bytes are byte-identical to what the handler returned', () => {
-        expect(wire.text).toBe(twiml);
-      });
-
-      then('the whole wire response is what a reviewer expects', () => {
-        expect(asHttpResponseSnapshot({ wire })).toMatchSnapshot();
-      });
-    });
-  });
-
-  given('[case4] a handler that returns only a body — the convenient default', () => {
-    const handler = genLambdaEndpoint.forApiGateway({
-      schema: {
-        input: z.object({ payload: z.object({ name: z.string() }) }),
-        output: asApiGatewayResponseSchema({
-          payload: z.object({ salutation: z.string() }),
-        }),
-      },
-      invoke: async ({ payload }) => ({
-        payload: { salutation: `aloha, ${payload.name}` },
-      }),
-    });
-
-    const harness = useBeforeAll(async () =>
-      genApiGatewayProxyHarness({ handler }),
-    );
-    afterAll(async () => harness.close());
-
-    when('[t0] a real http request reaches it', () => {
-      const wire = useBeforeAll(async () =>
-        getOneHttpResponse({
-          url: `${harness.url}/greet`,
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ name: 'kai' }),
-        }),
+      then(
+        'the wire carries text/xml, never a re-stamped application/json',
+        () => {
+          // a content-type that contradicts the body is exactly what raises twilio 11200
+          expect(wire.headers['content-type']).toContain('text/xml');
+        },
       );
 
-      then('the wire status is 200 though the handler never declared it', () => {
-        expect(wire.status).toBe(200);
-      });
-
-      then('the wire carries application/json, stamped by the sdk', () => {
-        expect(wire.headers['content-type']).toContain('application/json');
-      });
-
-      then('the wire body is the json-encoded body', () => {
-        expect(JSON.parse(wire.text)).toEqual({ salutation: 'aloha, kai' });
-      });
+      then(
+        'the wire bytes are byte-identical to what the handler returned',
+        () => {
+          expect(wire.text).toBe(twiml);
+        },
+      );
 
       then('the whole wire response is what a reviewer expects', () => {
         expect(asHttpResponseSnapshot({ wire })).toMatchSnapshot();
       });
     });
   });
+
+  given(
+    '[case4] a handler that returns only a body — the convenient default',
+    () => {
+      const handler = genLambdaEndpoint.forApiGateway({
+        schema: {
+          input: z.object({ payload: z.object({ name: z.string() }) }),
+          output: asApiGatewayResponseSchema({
+            payload: z.object({ salutation: z.string() }),
+          }),
+        },
+        invoke: async ({ payload }) => ({
+          payload: { salutation: `aloha, ${payload.name}` },
+        }),
+      });
+
+      const harness = useBeforeAll(async () =>
+        genApiGatewayProxyHarness({ handler }),
+      );
+      afterAll(async () => harness.close());
+
+      when('[t0] a real http request reaches it', () => {
+        const wire = useBeforeAll(async () =>
+          getOneHttpResponse({
+            url: `${harness.url}/greet`,
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name: 'kai' }),
+          }),
+        );
+
+        then(
+          'the wire status is 200 though the handler never declared it',
+          () => {
+            expect(wire.status).toBe(200);
+          },
+        );
+
+        then('the wire carries application/json, stamped by the sdk', () => {
+          expect(wire.headers['content-type']).toContain('application/json');
+        });
+
+        then('the wire body is the json-encoded body', () => {
+          expect(JSON.parse(wire.text)).toEqual({ salutation: 'aloha, kai' });
+        });
+
+        then('the whole wire response is what a reviewer expects', () => {
+          expect(asHttpResponseSnapshot({ wire })).toMatchSnapshot();
+        });
+      });
+    },
+  );
 
   /**
    * .what = the ERROR half of the wish's acceptance, proven over real http — a BadRequestError
@@ -248,7 +266,7 @@ describe('an api-gateway handler owns its own wire response', () => {
           cause: new Error('e164 wants a plus prefix'),
           metadata: {
             fieldAtFault: 'from',
-            apiKeyUsed: 'sk-should-not-be-in-metadata-0xc0ffee',
+            apiKeyUsed: 'fake-api-key-should-not-be-in-metadata-0xc0ffee',
           },
         });
       },
@@ -297,17 +315,20 @@ describe('an api-gateway handler owns its own wire response', () => {
        *            left as-is: a filter would change an error contract every consumer reads,
        *            which no acceptance line asks for
        */
-      then('⚠️ metadata reaches the wire — via BOTH details and errorMessage', () => {
-        const body = JSON.parse(wire.text);
-        const secret = 'sk-should-not-be-in-metadata-0xc0ffee';
+      then(
+        '⚠️ metadata reaches the wire — via BOTH details and errorMessage',
+        () => {
+          const body = JSON.parse(wire.text);
+          const secret = 'fake-api-key-should-not-be-in-metadata-0xc0ffee';
 
-        // channel 1 — `details` is the whole options bag, so metadata nests inside it
-        expect(body.details.metadata.fieldAtFault).toBe('from');
-        expect(body.details.metadata.apiKeyUsed).toBe(secret);
+          // channel 1 — `details` is the whole options bag, so metadata nests inside it
+          expect(body.details.metadata.fieldAtFault).toBe('from');
+          expect(body.details.metadata.apiKeyUsed).toBe(secret);
 
-        // ⚠️ channel 2 — and the message carries the same values, independently
-        expect(body.errorMessage).toContain(secret);
-      });
+          // ⚠️ channel 2 — and the message carries the same values, independently
+          expect(body.errorMessage).toContain(secret);
+        },
+      );
 
       then('the whole wire response is what a reviewer expects', () => {
         expect(asHttpResponseSnapshot({ wire })).toMatchSnapshot();
@@ -316,7 +337,7 @@ describe('an api-gateway handler owns its own wire response', () => {
   });
 
   given('[case6] a handler that throws an unexpected error', () => {
-    const secret = 'sk-do-not-leak-me-0xdeadbeef';
+    const secret = 'fake-api-key-do-not-leak-me-0xdeadbeef';
 
     const handler = genLambdaEndpoint.forApiGateway({
       schema: { input: z.any(), output: z.any() },
@@ -339,19 +360,24 @@ describe('an api-gateway handler owns its own wire response', () => {
         expect(wire.status).toBe(500);
       });
 
-      then('the wire leaks NO internal detail — not the message, not the secret', () => {
-        // every byte a caller can read, body AND headers, keys included — a leak hides in a
-        // key as easily as in a value, and a body-only check covers one channel of two
-        // (rule.require.snapshots-deny-volatile-not-allow-expected)
-        const surface = [
-          wire.text,
-          ...Object.entries(wire.headers).map(([key, value]) => `${key}: ${value}`),
-        ].join('\n');
+      then(
+        'the wire leaks NO internal detail — not the message, not the secret',
+        () => {
+          // every byte a caller can read, body AND headers, keys included — a leak hides in a
+          // key as easily as in a value, and a body-only check covers one channel of two
+          // (rule.require.snapshots-deny-volatile-not-allow-expected)
+          const surface = [
+            wire.text,
+            ...Object.entries(wire.headers).map(
+              ([key, value]) => `${key}: ${value}`,
+            ),
+          ].join('\n');
 
-        expect(surface).not.toContain(secret);
-        expect(surface).not.toContain('dao blew up');
-        expect(surface).not.toContain('TypeError');
-      });
+          expect(surface).not.toContain(secret);
+          expect(surface).not.toContain('dao blew up');
+          expect(surface).not.toContain('TypeError');
+        },
+      );
 
       // the positive control: a `not.toContain` passes just as happily against an empty
       // string (rule.require.positive-control-before-absence-claims)
@@ -368,39 +394,45 @@ describe('an api-gateway handler owns its own wire response', () => {
 
   // the sanctioned opt-out of output validation — `schema.output` documents `z.any()` as the
   // way to stand it down (rule.require.explicit-optout)
-  given('[case7] a handler that opts out of output validation via z.any()', () => {
-    const handler = genLambdaEndpoint.forApiGateway({
-      schema: { input: z.any(), output: z.any() },
+  given(
+    '[case7] a handler that opts out of output validation via z.any()',
+    () => {
+      const handler = genLambdaEndpoint.forApiGateway({
+        schema: { input: z.any(), output: z.any() },
 
-      // a shape NO envelope schema would admit — proof that validation truly stood down
-      invoke: async () => ({ status: 204, headers: { 'X-Opted-Out': 'yes' } }),
-    });
+        // a shape NO envelope schema would admit — proof that validation truly stood down
+        invoke: async () => ({
+          status: 204,
+          headers: { 'X-Opted-Out': 'yes' },
+        }),
+      });
 
-    const harness = useBeforeAll(async () =>
-      genApiGatewayProxyHarness({ handler }),
-    );
-    afterAll(async () => harness.close());
-
-    when('[t0] a real http request reaches it', () => {
-      const wire = useBeforeAll(async () =>
-        getOneHttpResponse({ url: `${harness.url}/opted-out` }),
+      const harness = useBeforeAll(async () =>
+        genApiGatewayProxyHarness({ handler }),
       );
+      afterAll(async () => harness.close());
 
-      then('the response passes unvalidated to the wire', () => {
-        expect(wire.status).toBe(204);
-        expect(wire.headers['x-opted-out']).toBe('yes');
-      });
+      when('[t0] a real http request reaches it', () => {
+        const wire = useBeforeAll(async () =>
+          getOneHttpResponse({ url: `${harness.url}/opted-out` }),
+        );
 
-      then('the body-less rule still applies under the opt-out', () => {
-        expect(wire.text).toBe('');
-        expect(wire.headers['content-type']).toBeUndefined();
-      });
+        then('the response passes unvalidated to the wire', () => {
+          expect(wire.status).toBe(204);
+          expect(wire.headers['x-opted-out']).toBe('yes');
+        });
 
-      then('the whole wire response is what a reviewer expects', () => {
-        expect(asHttpResponseSnapshot({ wire })).toMatchSnapshot();
+        then('the body-less rule still applies under the opt-out', () => {
+          expect(wire.text).toBe('');
+          expect(wire.headers['content-type']).toBeUndefined();
+        });
+
+        then('the whole wire response is what a reviewer expects', () => {
+          expect(asHttpResponseSnapshot({ wire })).toMatchSnapshot();
+        });
       });
-    });
-  });
+    },
+  );
 
   /**
    * ⚠️ .what = MEASURES A LIMIT, NOT A GUARANTEE — neither the cors headers nor the owasp
@@ -495,10 +527,13 @@ describe('an api-gateway handler owns its own wire response', () => {
         expect(wire.headers['access-control-allow-origin']).toBeUndefined();
       });
 
-      then('⚠️ DEFECT: no owasp security header reaches the error response', () => {
-        expect(wire.headers['x-content-type-options']).toBeUndefined();
-        expect(wire.headers['strict-transport-security']).toBeUndefined();
-      });
+      then(
+        '⚠️ DEFECT: no owasp security header reaches the error response',
+        () => {
+          expect(wire.headers['x-content-type-options']).toBeUndefined();
+          expect(wire.headers['strict-transport-security']).toBeUndefined();
+        },
+      );
 
       then('the whole wire response is what a reviewer expects', () => {
         expect(asHttpResponseSnapshot({ wire })).toMatchSnapshot();
@@ -582,51 +617,63 @@ describe('an api-gateway handler owns its own wire response', () => {
    *        `body === undefined` — so an explicit `''` takes neither path and reaches the
    *        serializer intact (rule.require.measure-the-value-you-emit)
    */
-  given('[case10] a handler that returns an EXPLICIT empty-string payload', () => {
-    const handler = genLambdaEndpoint.forApiGateway({
-      schema: { input: z.any(), output: z.any() },
-      invoke: async () => ({ status: 200, payload: '' }),
-    });
+  given(
+    '[case10] a handler that returns an EXPLICIT empty-string payload',
+    () => {
+      const handler = genLambdaEndpoint.forApiGateway({
+        schema: { input: z.any(), output: z.any() },
+        invoke: async () => ({ status: 200, payload: '' }),
+      });
 
-    const harness = useBeforeAll(async () =>
-      genApiGatewayProxyHarness({ handler }),
-    );
-    afterAll(async () => harness.close());
-
-    when('[t0] a real http request reaches it', () => {
-      const wire = useBeforeAll(async () =>
-        getOneHttpResponse({ url: `${harness.url}/empty` }),
+      const harness = useBeforeAll(async () =>
+        genApiGatewayProxyHarness({ handler }),
       );
+      afterAll(async () => harness.close());
 
-      then('the wire status is the 200 the handler asked for', () => {
-        expect(wire.status).toBe(200);
-      });
+      when('[t0] a real http request reaches it', () => {
+        const wire = useBeforeAll(async () =>
+          getOneHttpResponse({ url: `${harness.url}/empty` }),
+        );
 
-      // an empty string is a legitimate json value, so `'""'` under `application/json` is
-      // COHERENT — a surprise for a caller who meant "no body", so the bytes are pinned
-      then('an explicit empty string is json-encoded, and coherently so', () => {
-        expect(wire.headers['content-type']).toContain('application/json');
-        expect(wire.text).toBe('""');
-      });
+        then('the wire status is the 200 the handler asked for', () => {
+          expect(wire.status).toBe(200);
+        });
 
-      // the DIFFERENCE is the find: `[case1]` holds the other half — omitted -> zero bytes
-      then('this differs from an OMITTED body, which carries zero bytes', () => {
-        expect(wire.text).not.toBe('');
-        expect(wire.text.length).toBeGreaterThan(0);
-      });
+        // an empty string is a legitimate json value, so `'""'` under `application/json` is
+        // COHERENT — a surprise for a caller who meant "no body", so the bytes are pinned
+        then(
+          'an explicit empty string is json-encoded, and coherently so',
+          () => {
+            expect(wire.headers['content-type']).toContain('application/json');
+            expect(wire.text).toBe('""');
+          },
+        );
 
-      /**
-       * ⚠️ .note = the snapshot's `text` prints as `""""` — four double-quotes — and that is
-       *         FAITHFUL. jest wraps a string in its own quote pair without escaping what sits
-       *         inside, so a two-character body `""` renders as `"` + `""` + `"`. peer cases
-       *         print `"text": ""`, a genuinely EMPTY body. the same distinction is asserted
-       *         in plain text above, so no reader depends on the render
-       */
-      then('the whole wire response is what a reviewer expects — 2-byte body', () => {
-        expect(asHttpResponseSnapshot({ wire })).toMatchSnapshot();
+        // the DIFFERENCE is the find: `[case1]` holds the other half — omitted -> zero bytes
+        then(
+          'this differs from an OMITTED body, which carries zero bytes',
+          () => {
+            expect(wire.text).not.toBe('');
+            expect(wire.text.length).toBeGreaterThan(0);
+          },
+        );
+
+        /**
+         * ⚠️ .note = the snapshot's `text` prints as `""""` — four double-quotes — and that is
+         *         FAITHFUL. jest wraps a string in its own quote pair without escaping what sits
+         *         inside, so a two-character body `""` renders as `"` + `""` + `"`. peer cases
+         *         print `"text": ""`, a genuinely EMPTY body. the same distinction is asserted
+         *         in plain text above, so no reader depends on the render
+         */
+        then(
+          'the whole wire response is what a reviewer expects — 2-byte body',
+          () => {
+            expect(asHttpResponseSnapshot({ wire })).toMatchSnapshot();
+          },
+        );
       });
-    });
-  });
+    },
+  );
 
   /**
    * .what = the bytes a cors PREFLIGHT (`OPTIONS`) gets from a cors-configured handler
@@ -768,144 +815,165 @@ describe('an api-gateway handler owns its own wire response', () => {
    *        the handler as an absent method — and twilio and cloudfront are as plausibly wired
    *        behind an http-api as a rest-api
    */
-  given('[case12] an HTTP-API (v2) trigger that answers 204 with no body', () => {
-    const formBody = 'From=%2B15551234567&CallStatus=completed';
+  given(
+    '[case12] an HTTP-API (v2) trigger that answers 204 with no body',
+    () => {
+      const formBody = 'From=%2B15551234567&CallStatus=completed';
 
-    // .note = deliberate mutation in a `const` box, per `[case1]` — the v2 arm of the same
-    //         observation, and it carries `[case1]`'s self-control: the seed can never equal
-    //         `formBody`, so a run that never reached the handler fails by name
-    const observed: { payload: unknown } = { payload: 'never invoked' };
+      // .note = deliberate mutation in a `const` box, per `[case1]` — the v2 arm of the same
+      //         observation, and it carries `[case1]`'s self-control: the seed can never equal
+      //         `formBody`, so a run that never reached the handler fails by name
+      const observed: { payload: unknown } = { payload: 'never invoked' };
 
-    const handler = genLambdaEndpoint.forApiGateway({
-      schema: {
-        input: z.any(),
-        output: asApiGatewayResponseSchema({ payload: z.never() }),
-      },
-      invoke: async ({ payload }) => {
-        observed.payload = payload;
-        return { status: 204 };
-      },
-    });
+      const handler = genLambdaEndpoint.forApiGateway({
+        schema: {
+          input: z.any(),
+          output: asApiGatewayResponseSchema({ payload: z.never() }),
+        },
+        invoke: async ({ payload }) => {
+          observed.payload = payload;
+          return { status: 204 };
+        },
+      });
 
-    const harness = useBeforeAll(async () =>
-      genApiGatewayProxyHarness({ handler, version: 'v2' }),
-    );
-    afterAll(async () => harness.close());
+      const harness = useBeforeAll(async () =>
+        genApiGatewayProxyHarness({ handler, version: 'v2' }),
+      );
+      afterAll(async () => harness.close());
 
-    when('[t0] a real form-encoded request reaches it over v2', () => {
-      const wire = useBeforeAll(async () =>
-        getOneHttpResponse({
-          url: `${harness.url}/voice`,
-          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-          body: formBody,
+      when('[t0] a real form-encoded request reaches it over v2', () => {
+        const wire = useBeforeAll(async () =>
+          getOneHttpResponse({
+            url: `${harness.url}/voice`,
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: formBody,
+          }),
+        );
+
+        then('the wire status is 204, exactly as on v1', () => {
+          expect(wire.status).toBe(204);
+        });
+
+        then('the wire body is empty — never the json-quoted `""`', () => {
+          expect(wire.text).toBe('');
+        });
+
+        then(
+          'the wire carries no content-type — no bytes exist to describe',
+          () => {
+            // a content-type that contradicts the body is the twilio 11200 shape
+            expect(wire.headers['content-type']).toBeUndefined();
+          },
+        );
+
+        // the v2-specific claim: proves the normalizer READ the v2 arm rather than fell through
+        // to a v1 default — one that produced `undefined` would still emit a correct 204
+        then(
+          'the handler receives the raw form string, unparsed, as on v1',
+          () => {
+            expect(observed.payload).toBe(formBody);
+          },
+        );
+
+        then('the whole wire response is what a reviewer expects', () => {
+          expect(asHttpResponseSnapshot({ wire })).toMatchSnapshot();
+        });
+      });
+    },
+  );
+
+  given(
+    '[case13] an HTTP-API (v2) trigger that answers 308 with a Location',
+    () => {
+      const destination = 'https://ehmpath.com/surf/pipeline';
+
+      const handler = genLambdaEndpoint.forApiGateway({
+        schema: {
+          input: z.any(),
+          output: asApiGatewayResponseSchema({ payload: z.never() }),
+        },
+        invoke: async () => ({
+          status: HttpStatusCode.PERMANENT_REDIRECT_308,
+          headers: { Location: destination },
         }),
+      });
+
+      const harness = useBeforeAll(async () =>
+        genApiGatewayProxyHarness({ handler, version: 'v2' }),
       );
+      afterAll(async () => harness.close());
 
-      then('the wire status is 204, exactly as on v1', () => {
-        expect(wire.status).toBe(204);
+      when('[t0] a real http request reaches it over v2', () => {
+        const wire = useBeforeAll(async () =>
+          getOneHttpResponse({ url: `${harness.url}/s/abc123`, method: 'GET' }),
+        );
+
+        then('the wire status is 308', () => {
+          expect(wire.status).toBe(308);
+        });
+
+        then('the wire carries the Location header', () => {
+          expect(wire.headers.location).toBe(destination);
+        });
+
+        then('the whole wire response is what a reviewer expects', () => {
+          expect(asHttpResponseSnapshot({ wire })).toMatchSnapshot();
+        });
+      });
+    },
+  );
+
+  given(
+    '[case14] an HTTP-API (v2) trigger that answers with verbatim xml',
+    () => {
+      const twiml = '<Response><Say>cowabunga</Say></Response>';
+
+      const handler = genLambdaEndpoint.forApiGateway({
+        schema: {
+          input: z.any(),
+          output: asApiGatewayResponseSchema({ payload: z.string() }),
+        },
+        invoke: async () => ({
+          headers: { 'Content-Type': 'text/xml' },
+          payload: twiml,
+        }),
       });
 
-      then('the wire body is empty — never the json-quoted `""`', () => {
-        expect(wire.text).toBe('');
-      });
-
-      then('the wire carries no content-type — no bytes exist to describe', () => {
-        // a content-type that contradicts the body is the twilio 11200 shape
-        expect(wire.headers['content-type']).toBeUndefined();
-      });
-
-      // the v2-specific claim: proves the normalizer READ the v2 arm rather than fell through
-      // to a v1 default — one that produced `undefined` would still emit a correct 204
-      then('the handler receives the raw form string, unparsed, as on v1', () => {
-        expect(observed.payload).toBe(formBody);
-      });
-
-      then('the whole wire response is what a reviewer expects', () => {
-        expect(asHttpResponseSnapshot({ wire })).toMatchSnapshot();
-      });
-    });
-  });
-
-  given('[case13] an HTTP-API (v2) trigger that answers 308 with a Location', () => {
-    const destination = 'https://ehmpath.com/surf/pipeline';
-
-    const handler = genLambdaEndpoint.forApiGateway({
-      schema: {
-        input: z.any(),
-        output: asApiGatewayResponseSchema({ payload: z.never() }),
-      },
-      invoke: async () => ({
-        status: HttpStatusCode.PERMANENT_REDIRECT_308,
-        headers: { Location: destination },
-      }),
-    });
-
-    const harness = useBeforeAll(async () =>
-      genApiGatewayProxyHarness({ handler, version: 'v2' }),
-    );
-    afterAll(async () => harness.close());
-
-    when('[t0] a real http request reaches it over v2', () => {
-      const wire = useBeforeAll(async () =>
-        getOneHttpResponse({ url: `${harness.url}/s/abc123`, method: 'GET' }),
+      const harness = useBeforeAll(async () =>
+        genApiGatewayProxyHarness({ handler, version: 'v2' }),
       );
+      afterAll(async () => harness.close());
 
-      then('the wire status is 308', () => {
-        expect(wire.status).toBe(308);
+      when('[t0] a real http request reaches it over v2', () => {
+        const wire = useBeforeAll(async () =>
+          getOneHttpResponse({ url: `${harness.url}/voice` }),
+        );
+
+        then('the wire status is 200, the defaulted status', () => {
+          expect(wire.status).toBe(200);
+        });
+
+        then(
+          'the wire carries text/xml, never a re-stamped application/json',
+          () => {
+            // a content-type that contradicts the body is exactly what raises twilio 11200
+            expect(wire.headers['content-type']).toContain('text/xml');
+          },
+        );
+
+        then(
+          'the wire bytes are byte-identical to what the handler returned',
+          () => {
+            expect(wire.text).toBe(twiml);
+          },
+        );
+
+        then('the whole wire response is what a reviewer expects', () => {
+          expect(asHttpResponseSnapshot({ wire })).toMatchSnapshot();
+        });
       });
-
-      then('the wire carries the Location header', () => {
-        expect(wire.headers.location).toBe(destination);
-      });
-
-      then('the whole wire response is what a reviewer expects', () => {
-        expect(asHttpResponseSnapshot({ wire })).toMatchSnapshot();
-      });
-    });
-  });
-
-  given('[case14] an HTTP-API (v2) trigger that answers with verbatim xml', () => {
-    const twiml = '<Response><Say>cowabunga</Say></Response>';
-
-    const handler = genLambdaEndpoint.forApiGateway({
-      schema: {
-        input: z.any(),
-        output: asApiGatewayResponseSchema({ payload: z.string() }),
-      },
-      invoke: async () => ({
-        headers: { 'Content-Type': 'text/xml' },
-        payload: twiml,
-      }),
-    });
-
-    const harness = useBeforeAll(async () =>
-      genApiGatewayProxyHarness({ handler, version: 'v2' }),
-    );
-    afterAll(async () => harness.close());
-
-    when('[t0] a real http request reaches it over v2', () => {
-      const wire = useBeforeAll(async () =>
-        getOneHttpResponse({ url: `${harness.url}/voice` }),
-      );
-
-      then('the wire status is 200, the defaulted status', () => {
-        expect(wire.status).toBe(200);
-      });
-
-      then('the wire carries text/xml, never a re-stamped application/json', () => {
-        // a content-type that contradicts the body is exactly what raises twilio 11200
-        expect(wire.headers['content-type']).toContain('text/xml');
-      });
-
-      then('the wire bytes are byte-identical to what the handler returned', () => {
-        expect(wire.text).toBe(twiml);
-      });
-
-      then('the whole wire response is what a reviewer expects', () => {
-        expect(asHttpResponseSnapshot({ wire })).toMatchSnapshot();
-      });
-    });
-  });
+    },
+  );
 
   /**
    * .what = the v2 arm of BOTH error paths — the 400 and the 500
@@ -917,7 +985,7 @@ describe('an api-gateway handler owns its own wire response', () => {
    *         the two arms converge. a divergence here is the defect
    */
   given('[case15] an HTTP-API (v2) trigger whose handler throws', () => {
-    const secret = 'sk-v2-should-not-leak-0xfeedface';
+    const secret = 'fake-api-key-v2-should-not-leak-0xfeedface';
 
     const handlerConstraint = genLambdaEndpoint.forApiGateway({
       schema: { input: z.any(), output: z.any() },

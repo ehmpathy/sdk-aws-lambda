@@ -8,21 +8,22 @@ import type { ContextLogTrail } from 'sdk-logs';
 import type { FrozenDeep } from 'type-fns';
 import type { ZodSchema } from 'zod';
 
-import type { ApiGatewayRequestEventOnwire } from '../../../domain.objects/ApiGatewayRequestEventOnwire';
-import type { ApiGatewayResponse } from '../../../domain.objects/ApiGatewayResponse';
-import type { ApiGatewayResponseOnwire } from '../../../domain.objects/ApiGatewayResponseOnwire';
-import type { ContextAwsLambdaServer } from '../../../domain.objects/ContextAwsLambdaServer';
-import type { TrailCarrier } from '../../../domain.objects/TrailCarrier';
-import { setHandlerTrailCarrier } from '../../lambdaEndpointWire/frame/setHandlerTrailCarrier';
-import { asContextLogTrail } from '../asContextLogTrail';
-import { genConstraintErrorMiddleware } from '../middleware/genConstraintErrorMiddleware';
-import { genInternalServiceErrorMiddleware } from '../middleware/genInternalServiceErrorMiddleware';
-import { genIntrospectionMiddleware } from '../middleware/genIntrospectionMiddleware';
-import { genIoLoggerMiddleware } from '../middleware/genIoLoggerMiddleware';
-import { genTrailMiddleware } from '../middleware/genTrailMiddleware';
-import { getValidatedOutput } from '../middleware/getValidatedOutput';
-import { setEventFrozen } from '../setEventFrozen';
-import type { TranslateLog } from '../TranslateLog';
+import type { ApiGatewayRequestEventOnwire } from '@/src/domain.objects/ApiGatewayRequestEventOnwire';
+import type { ApiGatewayResponse } from '@/src/domain.objects/ApiGatewayResponse';
+import type { ApiGatewayResponseOnwire } from '@/src/domain.objects/ApiGatewayResponseOnwire';
+import type { ContextAwsLambdaServer } from '@/src/domain.objects/ContextAwsLambdaServer';
+import type { TrailCarrier } from '@/src/domain.objects/TrailCarrier';
+import { asContextLogTrail } from '@/src/domain.operations/genLambdaEndpoint/asContextLogTrail';
+import { genConstraintErrorMiddleware } from '@/src/domain.operations/genLambdaEndpoint/middleware/genConstraintErrorMiddleware';
+import { genInternalServiceErrorMiddleware } from '@/src/domain.operations/genLambdaEndpoint/middleware/genInternalServiceErrorMiddleware';
+import { genIntrospectionMiddleware } from '@/src/domain.operations/genLambdaEndpoint/middleware/genIntrospectionMiddleware';
+import { genIoLoggerMiddleware } from '@/src/domain.operations/genLambdaEndpoint/middleware/genIoLoggerMiddleware';
+import { genTrailMiddleware } from '@/src/domain.operations/genLambdaEndpoint/middleware/genTrailMiddleware';
+import { getValidatedOutput } from '@/src/domain.operations/genLambdaEndpoint/middleware/getValidatedOutput';
+import { setEventFrozen } from '@/src/domain.operations/genLambdaEndpoint/setEventFrozen';
+import type { TranslateLog } from '@/src/domain.operations/genLambdaEndpoint/TranslateLog';
+import { setHandlerTrailCarrier } from '@/src/domain.operations/lambdaEndpointWire/frame/setHandlerTrailCarrier';
+
 import type {
   ApiGatewayHeadersDeclared,
   ApiGatewayHeadersMerged,

@@ -1,8 +1,9 @@
 import { MalfunctionError } from 'helpful-errors';
 
+import type { GeneratedFile } from '@/src/domain.objects/GeneratedFile';
+
 import { mkdir, rename, rm, writeFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
-import type { GeneratedFile } from '../../../domain.objects/GeneratedFile';
 
 /**
  * .what = write a batch of generated files atomically (all-or-none on disk)

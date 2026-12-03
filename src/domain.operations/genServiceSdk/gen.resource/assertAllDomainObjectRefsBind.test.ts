@@ -1,7 +1,8 @@
 import { getError, given, then, when } from 'test-fns';
 
-import { LambdaDomainObjectRefUnbindableError } from '../../../domain.objects/LambdaDomainObjectRefUnbindableError';
-import type { LambdaEndpointSchema } from '../../../domain.objects/LambdaEndpointSchema';
+import { LambdaDomainObjectRefUnbindableError } from '@/src/domain.objects/LambdaDomainObjectRefUnbindableError';
+import type { LambdaEndpointSchema } from '@/src/domain.objects/LambdaEndpointSchema';
+
 import { assertAllDomainObjectRefsBind } from './assertAllDomainObjectRefsBind';
 
 const asContracts = (

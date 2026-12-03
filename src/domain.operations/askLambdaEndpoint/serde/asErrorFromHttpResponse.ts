@@ -1,11 +1,12 @@
 import { type ConstraintError, MalfunctionError } from 'helpful-errors';
 
-import { HttpStatusCode } from '../../../domain.objects/HttpStatusCode';
-import type { LambdaEndpointRefusal } from '../../../domain.objects/LambdaEndpointRefusal';
-import type { LambdaEndpointRefusedError } from '../../../domain.objects/LambdaEndpointRefusedError';
-import { asErrorFromPeerRefusal } from '../../lambdaEndpointWire/error/asErrorFromPeerRefusal';
-import { getIsContempErrorResponse } from '../../lambdaEndpointWire/error/getIsLambdaErrorResponse';
-import { asUnprefixedErrorMessage } from '../../lambdaEndpointWire/serde/asUnprefixedErrorMessage';
+import { HttpStatusCode } from '@/src/domain.objects/HttpStatusCode';
+import type { LambdaEndpointRefusal } from '@/src/domain.objects/LambdaEndpointRefusal';
+import type { LambdaEndpointRefusedError } from '@/src/domain.objects/LambdaEndpointRefusedError';
+import { asErrorFromPeerRefusal } from '@/src/domain.operations/lambdaEndpointWire/error/asErrorFromPeerRefusal';
+import { getIsContempErrorResponse } from '@/src/domain.operations/lambdaEndpointWire/error/getIsLambdaErrorResponse';
+import { asUnprefixedErrorMessage } from '@/src/domain.operations/lambdaEndpointWire/serde/asUnprefixedErrorMessage';
+
 import { getIsHttpThrottle } from './getIsHttpThrottle';
 import { getOneCorrelationIdFromBody } from './getOneCorrelationIdFromBody';
 

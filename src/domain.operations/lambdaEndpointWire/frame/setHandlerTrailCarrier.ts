@@ -1,4 +1,4 @@
-import type { TrailCarrier } from '../../../domain.objects/TrailCarrier';
+import type { TrailCarrier } from '@/src/domain.objects/TrailCarrier';
 
 /**
  * .what = the mark a `genLambdaEndpoint` builder leaves on the handler it returns, which names the

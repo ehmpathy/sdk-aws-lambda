@@ -12,27 +12,35 @@
  * 3. runs each fault kind at the cloud locus and at the local locus
  * 4. asserts the wire label and the message each caller reads are the same on both
  */
-import { mkdirSync, writeFileSync } from 'node:fs';
-import * as path from 'node:path';
 
 import { DeclaredAwsLambda, genDeclaredAwsLambdaCode } from 'declastruct-aws';
 import { ConstraintError } from 'helpful-errors';
 import { genContextLogTrail } from 'sdk-logs';
-import { genTempDir, getError, given, then, useBeforeAll, useThen, when } from 'test-fns';
+import {
+  genTempDir,
+  getError,
+  given,
+  then,
+  useBeforeAll,
+  useThen,
+  when,
+} from 'test-fns';
 
+import { mkdirSync, writeFileSync } from 'node:fs';
+import * as path from 'node:path';
 import { runLambdaEndpoint } from '../src/index';
-import type { FaultKind } from './__test_assets__/faultLabelHandler';
-import { getOneDeployContext } from './__test_assets__/getOneDeployContext';
+import type { FaultKind } from './.test.assets/faultLabelHandler';
+import { getOneDeployContext } from './.test.assets/getOneDeployContext';
 import {
   LAMBDA_DEPLOY_HOOK_BUDGET_MS,
   setLambdaLive,
-} from './__test_assets__/setLambdaLive';
-import { setLambdaRole } from './__test_assets__/setLambdaRole';
-import { setLambdaZip } from './__test_assets__/setLambdaZip';
+} from './.test.assets/setLambdaLive';
+import { setLambdaRole } from './.test.assets/setLambdaRole';
+import { setLambdaZip } from './.test.assets/setLambdaZip';
 
 const HANDLER_SOURCE = path.join(
   __dirname,
-  '__test_assets__',
+  '.test.assets',
   'faultLabelHandler.ts',
 );
 const BUILD_DIR = path.join(__dirname, '..', '.build');
@@ -70,7 +78,10 @@ const KINDS: { kind: FaultKind; label: string }[] = [
 const genLocalRepo = (input: { bundlePath: string }): string => {
   const dir = genTempDir({ slug: 'deployed-fault-label-local' });
   mkdirSync(dir, { recursive: true });
-  writeFileSync(path.join(dir, 'package.json'), JSON.stringify({ name: 'temp' }));
+  writeFileSync(
+    path.join(dir, 'package.json'),
+    JSON.stringify({ name: 'temp' }),
+  );
   writeFileSync(
     path.join(dir, 'serverless.yml'),
     [
@@ -96,8 +107,8 @@ const asCallerView = (input: { error: Error }) => ({
   class: input.error.constructor.name,
   isCallerFault: input.error instanceof ConstraintError,
   wireLabel:
-    (input.error as unknown as { metadata?: { errorType?: unknown } })
-      .metadata?.errorType ?? null,
+    (input.error as unknown as { metadata?: { errorType?: unknown } }).metadata
+      ?.errorType ?? null,
   messageHeadline: input.error.message.split('\n')[0] ?? '',
 });
 
@@ -169,110 +180,131 @@ describe('e2e: deployed raw handler, its escaped throw labelled on both loci', (
     return { localRepo: genLocalRepo({ bundlePath }) };
   });
 
-  given('[case1] a raw handler that throws, once per runtime label branch', () => {
-    when('[t0] each fault is met at the cloud locus and at the local locus', () => {
-      // one invoke per kind per locus; every then below reads these rows
-      const rows = useThen('every invoke fails', async () => {
-        const context = {
-          ...genContextLogTrail({ trail: null, env: null }),
-          env: { access: 'prod' as const, region: REGION },
-        };
-        const views = [];
-        for (const { kind, label } of KINDS) {
-          const cloud = await getError(
-            runLambdaEndpoint.onSerialized(
-              {
-                which: { service: SERVICE, function: FUNCTION },
-                event: { kind },
-                at: 'cloud',
-                struct: { payload: 'ancient' },
-              },
-              context,
-            ),
-          );
-          const local = await getError(
-            runLambdaEndpoint.onSerialized(
-              {
-                which: { service: SERVICE, function: FUNCTION },
-                event: { kind },
-                at: 'local',
-                from: deployed.localRepo,
-                struct: { payload: 'ancient' },
-              },
-              context,
-            ),
-          );
-          views.push({
-            kind,
-            label,
-            cloud: asCallerView({ error: cloud }),
-            local: asCallerView({ error: local }),
-            cloudMasked: asErrorMasked({ error: cloud }),
-          });
-        }
-        return { views };
-      });
-
-      then('the cloud writes the label the runtime source names', () => {
-        expect(
-          rows.views.map((row) => ({ kind: row.kind, label: row.cloud.wireLabel })),
-        ).toEqual(KINDS.map(({ kind, label }) => ({ kind, label })));
-      });
-
-      then('the local locus writes the same label as the cloud', () => {
-        for (const row of rows.views)
-          expect({ kind: row.kind, label: row.local.wireLabel }).toEqual({
-            kind: row.kind,
-            label: row.cloud.wireLabel,
-          });
-      });
-
-      then('a caller reads the same fault on both loci', () => {
-        // the class and the headline are what a caller acts on; both must not move by locus
-        for (const row of rows.views) expect(row.local).toEqual(row.cloud);
-      });
-
-      then('a raw ConstraintError reads as a server fault, as the cloud answers it', () => {
-        const constraint = rows.views.find((row) => row.kind === 'constraint');
-        expect(constraint?.cloud.isCallerFault).toEqual(false);
-        expect(constraint?.cloud.messageHeadline).toContain('order id malformed');
-      });
-
-      /**
-       * .what = the error each cloud caller receives, one row per kind, the shared endpoint once
-       * .why = every row names the same endpoint, so it is hoisted rather than masked: it still
-       *        shows, once, and the then asserts each row carries it. each row also states the
-       *        label it expects and the fault side a caller reads, so the snapshot reads alone
-       */
-      then('each escaped throw reaches the cloud caller labelled by the runtime rule, one row per branch', () => {
-        const asMetadata = (masked: Record<string, unknown>) =>
-          (masked.metadata ?? {}) as Record<string, unknown>;
-
-        // the endpoint is the one field no throw can change, so it alone is hoisted; the class and
-        // the fault side stay per row, since the `constraint` row flips both on the helpful-errors bump
-        const endpoint = asMetadata(rows.views[0]?.cloudMasked ?? {}).endpoint;
-        for (const row of rows.views)
-          expect(asMetadata(row.cloudMasked).endpoint).toEqual(endpoint);
-        expect({
-          endpoint,
-          rows: rows.views.map((row) => {
-            const { endpoint: _hoisted, ...metadataRest } = asMetadata(
-              row.cloudMasked,
-            );
-            return {
-              kind: row.kind,
-              labelExpected: row.label,
-              isCallerFault: row.cloud.isCallerFault,
-              ...(row.kind === 'constraint'
-                ? {
-                    note: "helpful-errors 1.7.3 leaves .name at 'Error', so a raw ConstraintError is a server fault here; it flips to a caller fault once helpful-errors#47 ships",
-                  }
-                : {}),
-              error: { ...row.cloudMasked, metadata: metadataRest },
+  given(
+    '[case1] a raw handler that throws, once per runtime label branch',
+    () => {
+      when(
+        '[t0] each fault is met at the cloud locus and at the local locus',
+        () => {
+          // one invoke per kind per locus; every then below reads these rows
+          const rows = useThen('every invoke fails', async () => {
+            const context = {
+              ...genContextLogTrail({ trail: null, env: null }),
+              env: { access: 'prod' as const, region: REGION },
             };
-          }),
-        }).toMatchSnapshot();
-      });
-    });
-  });
+            const views = [];
+            for (const { kind, label } of KINDS) {
+              const cloud = await getError(
+                runLambdaEndpoint.onSerialized(
+                  {
+                    which: { service: SERVICE, function: FUNCTION },
+                    event: { kind },
+                    at: 'cloud',
+                    struct: { payload: 'ancient' },
+                  },
+                  context,
+                ),
+              );
+              const local = await getError(
+                runLambdaEndpoint.onSerialized(
+                  {
+                    which: { service: SERVICE, function: FUNCTION },
+                    event: { kind },
+                    at: 'local',
+                    from: deployed.localRepo,
+                    struct: { payload: 'ancient' },
+                  },
+                  context,
+                ),
+              );
+              views.push({
+                kind,
+                label,
+                cloud: asCallerView({ error: cloud }),
+                local: asCallerView({ error: local }),
+                cloudMasked: asErrorMasked({ error: cloud }),
+              });
+            }
+            return { views };
+          });
+
+          then('the cloud writes the label the runtime source names', () => {
+            expect(
+              rows.views.map((row) => ({
+                kind: row.kind,
+                label: row.cloud.wireLabel,
+              })),
+            ).toEqual(KINDS.map(({ kind, label }) => ({ kind, label })));
+          });
+
+          then('the local locus writes the same label as the cloud', () => {
+            for (const row of rows.views)
+              expect({ kind: row.kind, label: row.local.wireLabel }).toEqual({
+                kind: row.kind,
+                label: row.cloud.wireLabel,
+              });
+          });
+
+          then('a caller reads the same fault on both loci', () => {
+            // the class and the headline are what a caller acts on; both must not move by locus
+            for (const row of rows.views) expect(row.local).toEqual(row.cloud);
+          });
+
+          then(
+            'a raw ConstraintError reads as a server fault, as the cloud answers it',
+            () => {
+              const constraint = rows.views.find(
+                (row) => row.kind === 'constraint',
+              );
+              expect(constraint?.cloud.isCallerFault).toEqual(false);
+              expect(constraint?.cloud.messageHeadline).toContain(
+                'order id malformed',
+              );
+            },
+          );
+
+          /**
+           * .what = the error each cloud caller receives, one row per kind, the shared endpoint once
+           * .why = every row names the same endpoint, so it is hoisted rather than masked: it still
+           *        shows, once, and the then asserts each row carries it. each row also states the
+           *        label it expects and the fault side a caller reads, so the snapshot reads alone
+           */
+          then(
+            'each escaped throw reaches the cloud caller labelled by the runtime rule, one row per branch',
+            () => {
+              const asMetadata = (masked: Record<string, unknown>) =>
+                (masked.metadata ?? {}) as Record<string, unknown>;
+
+              // the endpoint is the one field no throw can change, so it alone is hoisted; the class and
+              // the fault side stay per row, since the `constraint` row flips both on the helpful-errors bump
+              const endpoint = asMetadata(
+                rows.views[0]?.cloudMasked ?? {},
+              ).endpoint;
+              for (const row of rows.views)
+                expect(asMetadata(row.cloudMasked).endpoint).toEqual(endpoint);
+              expect({
+                endpoint,
+                rows: rows.views.map((row) => {
+                  const { endpoint: _hoisted, ...metadataRest } = asMetadata(
+                    row.cloudMasked,
+                  );
+                  return {
+                    kind: row.kind,
+                    labelExpected: row.label,
+                    isCallerFault: row.cloud.isCallerFault,
+                    ...(row.kind === 'constraint'
+                      ? {
+                          note: "helpful-errors 1.7.3 leaves .name at 'Error', so a raw ConstraintError is a server fault here; it flips to a caller fault once helpful-errors#47 ships",
+                        }
+                      : {}),
+                    error: { ...row.cloudMasked, metadata: metadataRest },
+                  };
+                }),
+              }).toMatchSnapshot();
+            },
+          );
+        },
+      );
+    },
+  );
 });

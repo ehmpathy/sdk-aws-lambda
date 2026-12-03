@@ -5,9 +5,10 @@ import { z } from 'zod';
 import {
   LAMBDA_EVENT_SCHEMA_SOURCE_NAMES,
   type LambdaEventSchemaSourceName,
-} from '../../../domain.objects/LambdaEventSchemaSource';
-import { asLambdaEvent } from '../../asLambdaEvent/asLambdaEvent';
-import { asLambdaEventSchema } from '../../asLambdaEventSchema/asLambdaEventSchema';
+} from '@/src/domain.objects/LambdaEventSchemaSource';
+import { asLambdaEvent } from '@/src/domain.operations/asLambdaEvent/asLambdaEvent';
+import { asLambdaEventSchema } from '@/src/domain.operations/asLambdaEventSchema/asLambdaEventSchema';
+
 import { getOneLambdaEventSchemaSource } from './getOneLambdaEventSchemaSource';
 
 /**

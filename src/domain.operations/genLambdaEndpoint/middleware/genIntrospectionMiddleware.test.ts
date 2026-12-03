@@ -2,7 +2,8 @@ import { ConstraintError, getError } from 'helpful-errors';
 import { given, then, useThen, when } from 'test-fns';
 import { z } from 'zod';
 
-import type { LambdaEndpointSchema } from '../../../domain.objects/LambdaEndpointSchema';
+import type { LambdaEndpointSchema } from '@/src/domain.objects/LambdaEndpointSchema';
+
 import { genIntrospectionMiddleware } from './genIntrospectionMiddleware';
 
 describe('genIntrospectionMiddleware', () => {

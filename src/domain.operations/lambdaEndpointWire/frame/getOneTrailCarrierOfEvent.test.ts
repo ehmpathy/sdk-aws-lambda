@@ -1,4 +1,5 @@
-import { asLambdaEvent } from '../../asLambdaEvent/asLambdaEvent';
+import { asLambdaEvent } from '@/src/domain.operations/asLambdaEvent/asLambdaEvent';
+
 import { getOneTrailCarrierOfEvent } from './getOneTrailCarrierOfEvent';
 
 const TEST_CASES = [

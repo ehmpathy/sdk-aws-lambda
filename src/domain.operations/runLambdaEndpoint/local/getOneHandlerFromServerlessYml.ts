@@ -1,8 +1,10 @@
 import { ConstraintError, MalfunctionError } from 'helpful-errors';
+import type * as YamlModule from 'yaml';
+
+import { isErrorLike } from '@/src/domain.operations/runLambdaEndpoint/error/isErrorLike';
 
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve as asAbsolutePath, dirname, join } from 'node:path';
-import { isErrorLike } from '../error/isErrorLike';
 
 /**
  * .what = finds the project root — the nearest ancestor with a package.json
@@ -134,9 +136,16 @@ export const getOneHandlerFromServerlessYml = async (input: {
            *
            * 🟡 LOAD time only. `yaml` stays in `dependencies`, so install size is
            *    unchanged and a consumer who BUNDLES still gets it. the install
-           *    half wants an `exports`-map subpath split (F4).
+           *    half wants a subpath split in the `exports` field (F4).
+           *
+           * .why `require`, not `import()` = under `module: node16` tsc emits a
+           *   CJS file's `import()` as a real ESM import, and inside a consumer's
+           *   jest an untransformed `import()` in `node_modules` needs
+           *   `--experimental-vm-modules`. `require` loads through the caller's
+           *   module registry, as the `commonjs` emit always did.
            */
-          const { parse: parseYaml } = await import('yaml');
+          const yaml: typeof YamlModule = require('yaml');
+          const parseYaml = yaml.parse;
 
           /**
            * .as = `parseYaml` answers `any`; a yml file has no compile-time shape.
@@ -193,11 +202,16 @@ export const getOneHandlerFromServerlessYml = async (input: {
   const module = await (async () => {
     try {
       /**
-       * .as = a dynamic import of a runtime path has no compile-time shape. the
-       *   value is re-narrowed below by `typeof handler !== 'function'`.
-       * .removal = never
+       * .what = load the handler file the yml names, by `require`
+       * .why = the yml names it extensionless (`src/handlers/foo.handler`), and
+       *   only `require` resolves an extensionless path; an ESM `import()` does
+       *   not. `require` also loads through the caller's jest registry, so a
+       *   consumer's `.ts` handler is transformed. a runtime path has no
+       *   compile-time shape: the value is re-narrowed below by
+       *   `typeof handler !== 'function'`.
        */
-      return (await import(pathOfHandler)) as Record<string, unknown>;
+      const loaded: Record<string, unknown> = require(pathOfHandler);
+      return loaded;
     } catch (error) {
       /**
        * .what = reads the message by duck-type, never by `instanceof Error`

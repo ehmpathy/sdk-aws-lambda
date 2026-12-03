@@ -8,7 +8,8 @@
  */
 import { given, then, useThen, when } from 'test-fns';
 
-import { genLambdaSdk } from '../../../access/sdks/lambda/genLambdaSdk';
+import { genLambdaSdk } from '@/src/access/sdks/lambda/genLambdaSdk';
+
 import { getAllLambdaFunctionsByPrefix } from './getAllLambdaFunctionsByPrefix';
 
 describe('getAllLambdaFunctionsByPrefix', () => {

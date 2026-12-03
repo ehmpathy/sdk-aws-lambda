@@ -4,8 +4,9 @@ import type {
   APIGatewayProxyEvent,
 } from 'aws-lambda';
 
-import { AWS_ACCOUNT_SYNTHETIC } from '../../domain.objects/AwsIdentitySynthetic';
-import { setEventDeclaredAsApiGateway } from '../lambdaEndpointWire/frame/setEventDeclaredAsApiGateway';
+import { AWS_ACCOUNT_SYNTHETIC } from '@/src/domain.objects/AwsIdentitySynthetic';
+import { setEventDeclaredAsApiGateway } from '@/src/domain.operations/lambdaEndpointWire/frame/setEventDeclaredAsApiGateway';
+
 import {
   AWS_EVENT_AT_CLF,
   AWS_EVENT_AT_EPOCH_MS,

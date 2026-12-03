@@ -19,27 +19,27 @@
  *         deploys the dobj lambdas, so a fifth deploy here would buy no coverage and
  *         would charge the cold budget `F34` measured as insufficient
  */
-import * as path from 'path';
 
 import { DeclaredAwsLambda, genDeclaredAwsLambdaCode } from 'declastruct-aws';
+import * as path from 'path';
 import { genContextLogTrail } from 'sdk-logs';
 import { given, then, useBeforeAll, useThen, when } from 'test-fns';
 
 import { getAllLambdaContracts, getOneLambdaContract } from '../src/index';
-import { getOneDeployContext } from './__test_assets__/getOneDeployContext';
+import { getOneDeployContext } from './.test.assets/getOneDeployContext';
 import {
   LAMBDA_DEPLOY_HOOK_BUDGET_MS,
   setLambdaLive,
-} from './__test_assets__/setLambdaLive';
-import { setLambdaRole } from './__test_assets__/setLambdaRole';
-import { setLambdaZip } from './__test_assets__/setLambdaZip';
+} from './.test.assets/setLambdaLive';
+import { setLambdaRole } from './.test.assets/setLambdaRole';
+import { setLambdaZip } from './.test.assets/setLambdaZip';
 
 const { log } = genContextLogTrail({ trail: null, env: null });
 
 // handler path relative to this test file
 const HANDLER_SOURCE = path.resolve(
   __dirname,
-  './__test_assets__/shellContractHandler.ts',
+  './.test.assets/shellContractHandler.ts',
 );
 const BUILD_DIR = path.resolve(__dirname, '../.build');
 const BUNDLE_NAME = 'shellContractHandler';
@@ -101,38 +101,41 @@ describe('e2e: deployed introspectable lambda', () => {
   });
 
   given('[case1] introspect one deployed contract', () => {
-    when('[t0] getOneLambdaContract is called against the deployed lambda', () => {
-      const schema = useThen('returns the endpoint schema', async () =>
-        getOneLambdaContract(
-          { which: { service: SERVICE, function: FUNCTION } },
-          { log, env: { access: 'prep', region: REGION } },
-        ),
-      );
+    when(
+      '[t0] getOneLambdaContract is called against the deployed lambda',
+      () => {
+        const schema = useThen('returns the endpoint schema', async () =>
+          getOneLambdaContract(
+            { which: { service: SERVICE, function: FUNCTION } },
+            { log, env: { access: 'prep', region: REGION } },
+          ),
+        );
 
-      then('input schema reflects the declared zod input', () => {
-        expect(schema.input).toBeDefined();
-        const properties = (
-          schema.input as { properties?: Record<string, unknown> }
-        ).properties;
-        expect(properties).toBeDefined();
-        expect(properties).toHaveProperty('shellId');
-        expect(properties).toHaveProperty('size');
-      });
+        then('input schema reflects the declared zod input', () => {
+          expect(schema.input).toBeDefined();
+          const properties = (
+            schema.input as { properties?: Record<string, unknown> }
+          ).properties;
+          expect(properties).toBeDefined();
+          expect(properties).toHaveProperty('shellId');
+          expect(properties).toHaveProperty('size');
+        });
 
-      then('output schema reflects the declared zod output', () => {
-        expect(schema.output).toBeDefined();
-        const properties = (
-          schema.output as { properties?: Record<string, unknown> }
-        ).properties;
-        expect(properties).toBeDefined();
-        expect(properties).toHaveProperty('ok');
-        expect(properties).toHaveProperty('shellId');
-      });
+        then('output schema reflects the declared zod output', () => {
+          expect(schema.output).toBeDefined();
+          const properties = (
+            schema.output as { properties?: Record<string, unknown> }
+          ).properties;
+          expect(properties).toBeDefined();
+          expect(properties).toHaveProperty('ok');
+          expect(properties).toHaveProperty('shellId');
+        });
 
-      then('schema matches snapshot', () => {
-        expect(schema).toMatchSnapshot();
-      });
-    });
+        then('schema matches snapshot', () => {
+          expect(schema).toMatchSnapshot();
+        });
+      },
+    );
   });
 
   given('[case2] introspect all deployed contracts for a service', () => {

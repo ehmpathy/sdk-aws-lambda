@@ -1,17 +1,19 @@
 import type { LambdaClient } from '@aws-sdk/client-lambda';
 import { UnexpectedCodePathError } from 'helpful-errors';
 
+import { genLambdaSdk } from '@/src/access/sdks/lambda/genLambdaSdk';
 import {
   type LambdaInvokeResponse,
   sdkLambdaInvoke,
-} from '../../access/sdks/lambda/sdkLambdaInvoke';
-import type { ContextAwsLambdaCaller } from '../../domain.objects/ContextAwsLambdaCaller';
-import type { LambdaEndpoint } from '../../domain.objects/LambdaEndpoint';
-import type { LambdaEndpointSchema } from '../../domain.objects/LambdaEndpointSchema';
-import { LambdaFunctionNotFoundError } from '../../domain.objects/LambdaFunctionNotFoundError';
-import { LambdaIntrospectionBlockedError } from '../../domain.objects/LambdaIntrospectionBlockedError';
-import { LambdaIntrospectionNotSupportedError } from '../../domain.objects/LambdaIntrospectionNotSupportedError';
-import { asLambdaEndpoint } from '../asLambdaEndpoint/asLambdaEndpoint';
+} from '@/src/access/sdks/lambda/sdkLambdaInvoke';
+import type { ContextAwsLambdaCaller } from '@/src/domain.objects/ContextAwsLambdaCaller';
+import type { LambdaEndpoint } from '@/src/domain.objects/LambdaEndpoint';
+import type { LambdaEndpointSchema } from '@/src/domain.objects/LambdaEndpointSchema';
+import { LambdaFunctionNotFoundError } from '@/src/domain.objects/LambdaFunctionNotFoundError';
+import { LambdaIntrospectionBlockedError } from '@/src/domain.objects/LambdaIntrospectionBlockedError';
+import { LambdaIntrospectionNotSupportedError } from '@/src/domain.objects/LambdaIntrospectionNotSupportedError';
+import { asLambdaEndpoint } from '@/src/domain.operations/asLambdaEndpoint/asLambdaEndpoint';
+
 import { asLambdaEndpointSchema } from './asLambdaEndpointSchema';
 
 /**
@@ -75,9 +77,7 @@ export const getOneLambdaContract = async (
   // get or create LambdaClient (genLambdaSdk always returns valid client)
   const sdkLambda: LambdaClient =
     context.aws?.lambda?.sdk ??
-    (await import('../../access/sdks/lambda/genLambdaSdk').then((m) =>
-      m.genLambdaSdk({ env: { region: context.env.region } }),
-    ));
+    genLambdaSdk({ env: { region: context.env.region } });
 
   // invoke endpoint with introspect payload
   let response: LambdaInvokeResponse;

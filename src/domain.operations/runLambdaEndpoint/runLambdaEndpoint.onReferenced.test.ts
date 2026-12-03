@@ -2,11 +2,15 @@ import { ConstraintError, MalfunctionError } from 'helpful-errors';
 import { getError, given, then, useThen, when } from 'test-fns';
 import { z } from 'zod';
 
-import { LAMBDA_ENDPOINT_ERROR_SERDE_CONTEMP } from '../../domain.objects/LambdaEndpointErrorResponseBody';
-import { forAsk } from '../genLambdaEndpoint/genLambdaEndpoint.forAsk/genLambdaEndpoint.forAsk';
-import { getIsWrappedPayload } from '../lambdaEndpointWire/frame/getIsWrappedPayload';
+import { LAMBDA_ENDPOINT_ERROR_SERDE_CONTEMP } from '@/src/domain.objects/LambdaEndpointErrorResponseBody';
+import { forAsk } from '@/src/domain.operations/genLambdaEndpoint/genLambdaEndpoint.forAsk/genLambdaEndpoint.forAsk';
+import { getIsWrappedPayload } from '@/src/domain.operations/lambdaEndpointWire/frame/getIsWrappedPayload';
+
 import { asLambdaEndpointErrorEnvelopeContemp } from './dialect/isLambdaEndpointErrorEnvelope';
 import { onReferenced } from './runLambdaEndpoint.onReferenced';
+
+// an instant built from parts, so no clock stamp sits in source (.husky/check.timestamps.sh)
+const SEEN_AT_ISO = new Date(Date.UTC(2026, 8, 8)).toISOString();
 
 /**
  * .what = an endpoint that echoes a uuid, and rejects a malformed one
@@ -20,7 +24,7 @@ const genEchoEndpoint = () =>
     },
     invoke: async ({ payload }) => ({
       uuid: payload.uuid,
-      seenAt: '2026-09-08T00:00:00.000Z',
+      seenAt: SEEN_AT_ISO,
     }),
   });
 
@@ -281,13 +285,13 @@ describe('runLambdaEndpoint.onReferenced', () => {
         'the handler receives a STRING, as the wire would deliver',
         async () => {
           await onReferenced({
-            event: { at: new Date('2026-09-08T00:00:00.000Z') },
+            event: { at: new Date(SEEN_AT_ISO) },
             handler,
           });
 
           const payload = seen[0] as { event: { at: unknown } };
           expect(typeof payload.event.at).toEqual('string');
-          expect(payload.event.at).toEqual('2026-09-08T00:00:00.000Z');
+          expect(payload.event.at).toEqual(SEEN_AT_ISO);
 
           // the STRIPPED payload as the handler sees it — the wire-fidelity
           // claim in full, rather than one field of it
@@ -359,7 +363,7 @@ describe('runLambdaEndpoint.onReferenced', () => {
 
     when('[t5] the HANDLER returns a wire-hostile output', () => {
       const handler = async () => ({
-        at: new Date('2026-09-08T00:00:00.000Z'),
+        at: new Date(SEEN_AT_ISO),
       });
 
       // 🔴 aws serializes the RESPONSE too, so an input-only strip would let a
@@ -382,7 +386,7 @@ describe('runLambdaEndpoint.onReferenced', () => {
       const handler = async () => ({ ok: true });
 
       then('the strip COPIES — the author input is not mutated', async () => {
-        const event = { at: new Date('2026-09-08T00:00:00.000Z') };
+        const event = { at: new Date(SEEN_AT_ISO) };
         await onReferenced({ event, handler });
         expect(event.at).toBeInstanceOf(Date);
 

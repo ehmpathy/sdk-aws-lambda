@@ -1,8 +1,8 @@
-import type { LambdaEndpointDialect } from '../../../domain.objects/LambdaEndpointDialect';
+import type { LambdaEndpointDialect } from '@/src/domain.objects/LambdaEndpointDialect';
 import type {
   LambdaEndpointErrorResponseBodyAncient,
   LambdaEndpointErrorResponseBodyContemp,
-} from '../../../domain.objects/LambdaEndpointErrorResponseBody';
+} from '@/src/domain.objects/LambdaEndpointErrorResponseBody';
 
 /**
  * .what = the constraint envelope a given dialect returns

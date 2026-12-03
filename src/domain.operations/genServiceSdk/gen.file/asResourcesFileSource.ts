@@ -1,9 +1,10 @@
-import type { DomainObjectCaptured } from '../../../domain.objects/DomainObjectCaptured';
-import { getRefGenericsUsed } from '../gen.mechanism/getTypescriptFromJsonSchema';
+import type { DomainObjectCaptured } from '@/src/domain.objects/DomainObjectCaptured';
+import { getRefGenericsUsed } from '@/src/domain.operations/genServiceSdk/gen.mechanism/getTypescriptFromJsonSchema';
 import {
   asResourceClassSource,
   BASE_CLASS_BY_KIND,
-} from '../gen.resource/asResourceClassSource';
+} from '@/src/domain.operations/genServiceSdk/gen.resource/asResourceClassSource';
+
 import { banner } from './banner';
 
 /**

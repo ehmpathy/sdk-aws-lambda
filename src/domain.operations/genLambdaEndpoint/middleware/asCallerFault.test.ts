@@ -5,7 +5,8 @@ import {
 } from 'helpful-errors';
 import { given, then, when } from 'test-fns';
 
-import { setEventFrozen } from '../setEventFrozen';
+import { setEventFrozen } from '@/src/domain.operations/genLambdaEndpoint/setEventFrozen';
+
 import { asCallerFault } from './asCallerFault';
 
 class OrderWithdrawnError extends ConstraintError {}

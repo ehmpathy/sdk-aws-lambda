@@ -1,6 +1,7 @@
 import type { ZodSchema } from 'zod';
 
-import { getValidatedInput } from '../middleware/getValidatedInput';
+import { getValidatedInput } from '@/src/domain.operations/genLambdaEndpoint/middleware/getValidatedInput';
+
 import type {
   SqsHeadersDeclared,
   SqsHeadersMerged,

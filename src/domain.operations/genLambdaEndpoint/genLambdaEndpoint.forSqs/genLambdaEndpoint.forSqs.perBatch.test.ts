@@ -2,8 +2,9 @@ import { ConstraintError, MalfunctionError } from 'helpful-errors';
 import { getError, given, then, useThen, when } from 'test-fns';
 import { z } from 'zod';
 
-import { asSqsEvent } from '../../../__test_assets__/asSqsEvent';
-import { runLambdaEndpoint } from '../../runLambdaEndpoint/runLambdaEndpoint';
+import { asSqsEvent } from '@/src/.test.assets/asSqsEvent';
+import { runLambdaEndpoint } from '@/src/domain.operations/runLambdaEndpoint/runLambdaEndpoint';
+
 import type { ForSqsPerBatchInput } from './genLambdaEndpoint.forSqs.perBatch';
 import { perBatch } from './genLambdaEndpoint.forSqs.perBatch';
 

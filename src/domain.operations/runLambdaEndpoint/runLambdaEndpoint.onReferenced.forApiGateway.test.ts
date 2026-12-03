@@ -1,13 +1,14 @@
 import { given, then, useThen, when } from 'test-fns';
 import { z } from 'zod';
 
-import { asApiGatewayRequestEventOnwire } from '../../__test_assets__/asApiGatewayRequestEventOnwire';
-import { asParsedResponseBody } from '../../__test_assets__/asParsedResponseBody';
-import type { ApiGatewayResponseOnwire } from '../../domain.objects/ApiGatewayResponseOnwire';
-import { asLambdaEvent } from '../asLambdaEvent/asLambdaEvent';
-import { asApiGatewayResponseSchema } from '../genLambdaEndpoint/genLambdaEndpoint.forApiGateway/asApiGatewayResponseSchema';
-import { forApiGateway } from '../genLambdaEndpoint/genLambdaEndpoint.forApiGateway/genLambdaEndpoint.forApiGateway';
-import { forAsk } from '../genLambdaEndpoint/genLambdaEndpoint.forAsk/genLambdaEndpoint.forAsk';
+import { asApiGatewayRequestEventOnwire } from '@/src/.test.assets/asApiGatewayRequestEventOnwire';
+import { asParsedResponseBody } from '@/src/.test.assets/asParsedResponseBody';
+import type { ApiGatewayResponseOnwire } from '@/src/domain.objects/ApiGatewayResponseOnwire';
+import { asLambdaEvent } from '@/src/domain.operations/asLambdaEvent/asLambdaEvent';
+import { asApiGatewayResponseSchema } from '@/src/domain.operations/genLambdaEndpoint/genLambdaEndpoint.forApiGateway/asApiGatewayResponseSchema';
+import { forApiGateway } from '@/src/domain.operations/genLambdaEndpoint/genLambdaEndpoint.forApiGateway/genLambdaEndpoint.forApiGateway';
+import { forAsk } from '@/src/domain.operations/genLambdaEndpoint/genLambdaEndpoint.forAsk/genLambdaEndpoint.forAsk';
+
 import { asLambdaContext } from './context/asLambdaContext';
 import { onReferenced } from './runLambdaEndpoint.onReferenced';
 

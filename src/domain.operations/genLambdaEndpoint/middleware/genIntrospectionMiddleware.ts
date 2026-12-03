@@ -2,8 +2,9 @@ import type middy from '@middy/core';
 import { ConstraintError } from 'helpful-errors';
 import type { ZodType } from 'zod';
 
-import type { EnvConfig } from '../../../domain.objects/ContextAwsLambdaServer';
-import type { LambdaEndpointSchema } from '../../../domain.objects/LambdaEndpointSchema';
+import type { EnvConfig } from '@/src/domain.objects/ContextAwsLambdaServer';
+import type { LambdaEndpointSchema } from '@/src/domain.objects/LambdaEndpointSchema';
+
 import { getJsonSchemaFromZod } from './genIntrospectionMiddleware.getJsonSchemaFromZod';
 import { isIntrospectionInput } from './genIntrospectionMiddleware.isIntrospectionInput';
 

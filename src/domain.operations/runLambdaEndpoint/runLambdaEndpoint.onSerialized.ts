@@ -1,17 +1,18 @@
 import { ConstraintError } from 'helpful-errors';
 
-import type { ContextAwsLambdaCaller } from '../../domain.objects/ContextAwsLambdaCaller';
-import type { LambdaEndpointDialect } from '../../domain.objects/LambdaEndpointDialect';
+import type { ContextAwsLambdaCaller } from '@/src/domain.objects/ContextAwsLambdaCaller';
+import type { LambdaEndpointDialect } from '@/src/domain.objects/LambdaEndpointDialect';
 import {
   type LambdaEndpointRefusal,
   REFUSAL_PASSTHROUGH,
-} from '../../domain.objects/LambdaEndpointRefusal';
-import { askLambdaEndpoint } from '../askLambdaEndpoint/askLambdaEndpoint';
-import { asLambdaEndpoint } from '../asLambdaEndpoint/asLambdaEndpoint';
-import { getOneTrailExid } from '../lambdaEndpointWire/context/getOneTrailExid';
-import { throwIfCredentialsError } from '../lambdaEndpointWire/error/throwIfCredentialsError';
-import { getOneTrailCarrierOfEvent } from '../lambdaEndpointWire/frame/getOneTrailCarrierOfEvent';
-import { getParsedResponse } from '../lambdaEndpointWire/getParsedResponse';
+} from '@/src/domain.objects/LambdaEndpointRefusal';
+import { askLambdaEndpoint } from '@/src/domain.operations/askLambdaEndpoint/askLambdaEndpoint';
+import { asLambdaEndpoint } from '@/src/domain.operations/asLambdaEndpoint/asLambdaEndpoint';
+import { getOneTrailExid } from '@/src/domain.operations/lambdaEndpointWire/context/getOneTrailExid';
+import { throwIfCredentialsError } from '@/src/domain.operations/lambdaEndpointWire/error/throwIfCredentialsError';
+import { getOneTrailCarrierOfEvent } from '@/src/domain.operations/lambdaEndpointWire/frame/getOneTrailCarrierOfEvent';
+import { getParsedResponse } from '@/src/domain.operations/lambdaEndpointWire/getParsedResponse';
+
 import { asLambdaEndpointDialect } from './dialect/asLambdaEndpointDialect';
 import type { WireDelivered } from './dialect/LambdaEndpointRunOutput';
 import { assertEventIsGiven } from './guard/assertEventIsGiven';

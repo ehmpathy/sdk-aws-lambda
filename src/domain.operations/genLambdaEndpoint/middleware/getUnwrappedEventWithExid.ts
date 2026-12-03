@@ -1,7 +1,7 @@
 import {
   getIsWrappedPayload,
   type WrappedPayload,
-} from '../../lambdaEndpointWire/frame/getIsWrappedPayload';
+} from '@/src/domain.operations/lambdaEndpointWire/frame/getIsWrappedPayload';
 
 /**
  * .what = extracts exid and unwrapped event from payload, detects caller version

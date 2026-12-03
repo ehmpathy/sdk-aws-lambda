@@ -1,7 +1,8 @@
 import { getError, given, then, when } from 'test-fns';
 import { z } from 'zod';
 
-import { asSqsEvent } from '../../../__test_assets__/asSqsEvent';
+import { asSqsEvent } from '@/src/.test.assets/asSqsEvent';
+
 import type { SqsRecordDecoded } from './SqsEventDecoded';
 import { setSqsRecordsValidated } from './setSqsRecordsValidated';
 

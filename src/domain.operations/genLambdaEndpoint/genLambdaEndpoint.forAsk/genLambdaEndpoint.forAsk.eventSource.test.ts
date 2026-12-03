@@ -8,10 +8,11 @@ import {
 import { given, then, useThen, when } from 'test-fns';
 import { z } from 'zod';
 
-import { asLambdaEvent } from '../../asLambdaEvent/asLambdaEvent';
-import { asLambdaEventSchema } from '../../asLambdaEventSchema/asLambdaEventSchema';
-import { asLambdaContext } from '../../runLambdaEndpoint/context/asLambdaContext';
-import { getJsonSchemaFromZod } from '../middleware/genIntrospectionMiddleware.getJsonSchemaFromZod';
+import { asLambdaEvent } from '@/src/domain.operations/asLambdaEvent/asLambdaEvent';
+import { asLambdaEventSchema } from '@/src/domain.operations/asLambdaEventSchema/asLambdaEventSchema';
+import { getJsonSchemaFromZod } from '@/src/domain.operations/genLambdaEndpoint/middleware/genIntrospectionMiddleware.getJsonSchemaFromZod';
+import { asLambdaContext } from '@/src/domain.operations/runLambdaEndpoint/context/asLambdaContext';
+
 import { forAsk } from './genLambdaEndpoint.forAsk';
 
 /**

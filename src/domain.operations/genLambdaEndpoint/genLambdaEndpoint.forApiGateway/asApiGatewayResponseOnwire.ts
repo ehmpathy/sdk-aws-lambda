@@ -1,5 +1,5 @@
-import type { ApiGatewayResponse } from '../../../domain.objects/ApiGatewayResponse';
-import type { ApiGatewayResponseOnwire } from '../../../domain.objects/ApiGatewayResponseOnwire';
+import type { ApiGatewayResponse } from '@/src/domain.objects/ApiGatewayResponse';
+import type { ApiGatewayResponseOnwire } from '@/src/domain.objects/ApiGatewayResponseOnwire';
 
 /**
  * .what = the default output translator: what `invoke` returns becomes the response wire

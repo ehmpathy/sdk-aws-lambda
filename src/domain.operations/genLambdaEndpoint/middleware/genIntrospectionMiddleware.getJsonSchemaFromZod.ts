@@ -1,6 +1,8 @@
 import { MalfunctionError } from 'helpful-errors';
 import { z } from 'zod';
-import type { JSONSchema } from 'zod/v4/core/json-schema';
+import type { JSONSchema as JSONSchemaOfZod } from 'zod/v4/core';
+
+type JSONSchema = JSONSchemaOfZod.JSONSchema;
 
 /**
  * .what = publish a zod schema as the json-schema document a caller is typed against

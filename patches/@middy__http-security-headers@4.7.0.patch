@@ -1,0 +1,90 @@
+diff --git a/index.d.cts b/index.d.cts
+new file mode 100644
+index 0000000000000000000000000000000000000000..003148b410ce53b0b329307d8056e1b6d93ac2b3
+--- /dev/null
++++ b/index.d.cts
+@@ -0,0 +1,61 @@
++import middy from '@middy/core'
++
++interface Options {
++  dnsPrefetchControl?: {
++    allow?: boolean
++  }
++  frameOptions?: {
++    action?: string
++  }
++  poweredBy?: {
++    server: string
++  }
++  strictTransportSecurity?: {
++    maxAge?: number
++    includeSubDomains?: boolean
++    preload?: boolean
++  }
++  downloadOptions?: {
++    action?: string
++  }
++  contentTypeOptions?: {
++    action?: string
++  }
++  originAgentCluster?: boolean
++  referrerPolicy?: {
++    policy?: string
++  }
++  xssProtection?: {
++    reportUri?: string
++  }
++  contentSecurityPolicy?: Record<string, string>
++  crossOriginEmbedderPolicy?: {
++    policy?: string
++  }
++  crossOriginOpenerPolicy?: {
++    policy?: string
++  }
++  crossOriginResourcePolicy?: {
++    policy?: string
++  }
++  permissionsPolicy?: Record<string, string>
++  permittedCrossDomainPolicies?: {
++    policy?: string
++  }
++  reportTo?: {
++    maxAge?: number
++    default?: string
++    includeSubdomains?: boolean
++    csp?: string
++    staple?: string
++    xss?: string
++  }
++}
++
++type WithFalseValues<T> = { [K in keyof T]: T[K] | false }
++
++declare function httpSecurityHeaders (
++  options?: WithFalseValues<Options>
++): middy.MiddlewareObj
++
++export default httpSecurityHeaders
+diff --git a/package.json b/package.json
+index fc9337c13e7e5f43804ad42710c829143adda70e..a28a2c14c6a40d65369a66f03bb236fe682eff74 100644
+--- a/package.json
++++ b/package.json
+@@ -19,7 +19,7 @@
+         "default": "./index.js"
+       },
+       "require": {
+-        "types": "./index.d.ts",
++        "types": "./index.d.cts",
+         "default": "./index.cjs"
+       }
+     }
+@@ -28,7 +28,8 @@
+   "files": [
+     "index.js",
+     "index.cjs",
+-    "index.d.ts"
++    "index.d.ts",
++    "index.d.cts"
+   ],
+   "scripts": {
+     "test": "npm run test:unit",

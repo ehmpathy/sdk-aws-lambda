@@ -1,4 +1,5 @@
-import type { TrailCarrier } from '../../../domain.objects/TrailCarrier';
+import type { TrailCarrier } from '@/src/domain.objects/TrailCarrier';
+
 import { HANDLER_TRAIL_CARRIER } from './setHandlerTrailCarrier';
 
 /**

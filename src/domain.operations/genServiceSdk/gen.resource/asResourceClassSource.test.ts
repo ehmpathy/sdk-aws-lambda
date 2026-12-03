@@ -1,6 +1,7 @@
 import { given, then, when } from 'test-fns';
 
-import type { DomainObjectCaptured } from '../../../domain.objects/DomainObjectCaptured';
+import type { DomainObjectCaptured } from '@/src/domain.objects/DomainObjectCaptured';
+
 import { asResourceClassSource } from './asResourceClassSource';
 
 const jobShape = {

@@ -6,8 +6,9 @@ import {
 import { given, then, useThen, when } from 'test-fns';
 import { z } from 'zod';
 
-import { asLambdaEvent } from '../../../asLambdaEvent/asLambdaEvent';
-import { asLambdaEventSchema } from '../../../asLambdaEventSchema/asLambdaEventSchema';
+import { asLambdaEvent } from '@/src/domain.operations/asLambdaEvent/asLambdaEvent';
+import { asLambdaEventSchema } from '@/src/domain.operations/asLambdaEventSchema/asLambdaEventSchema';
+
 import { genLambdaEventRefusedLogMiddleware } from './genLambdaEventRefusedLogMiddleware';
 
 /**

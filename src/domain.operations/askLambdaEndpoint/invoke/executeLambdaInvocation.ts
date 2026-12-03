@@ -1,11 +1,11 @@
 import type { LambdaClient } from '@aws-sdk/client-lambda';
 
-import { sdkLambdaInvoke } from '../../../access/sdks/lambda/sdkLambdaInvoke';
-import type { LambdaEndpoint } from '../../../domain.objects/LambdaEndpoint';
-import { LambdaEndpointError } from '../../../domain.objects/LambdaEndpointError';
-import type { LambdaEndpointRefusal } from '../../../domain.objects/LambdaEndpointRefusal';
-import { getParsedResponse } from '../../lambdaEndpointWire/getParsedResponse';
-import { getStatusCodeHint } from '../error/getStatusCodeHint';
+import { sdkLambdaInvoke } from '@/src/access/sdks/lambda/sdkLambdaInvoke';
+import type { LambdaEndpoint } from '@/src/domain.objects/LambdaEndpoint';
+import { LambdaEndpointError } from '@/src/domain.objects/LambdaEndpointError';
+import type { LambdaEndpointRefusal } from '@/src/domain.objects/LambdaEndpointRefusal';
+import { getStatusCodeHint } from '@/src/domain.operations/askLambdaEndpoint/error/getStatusCodeHint';
+import { getParsedResponse } from '@/src/domain.operations/lambdaEndpointWire/getParsedResponse';
 
 /**
  * .what = minimal log interface for lambda invocation

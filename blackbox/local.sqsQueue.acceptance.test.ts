@@ -2,15 +2,15 @@ import { ConstraintError, MalfunctionError } from 'helpful-errors';
 import { given, then, useBeforeAll, useThen, when } from 'test-fns';
 import { z } from 'zod';
 
-import { asSqsEvent } from '../src/__test_assets__/asSqsEvent';
-import { genApiGatewayProxyHarness } from '../src/__test_assets__/genApiGatewayProxyHarness';
-import { asLogLineMasked } from './__test_assets__/asLogLineMasked';
+import { asSqsEvent } from '../src/.test.assets/asSqsEvent';
+import { genApiGatewayProxyHarness } from '../src/.test.assets/genApiGatewayProxyHarness';
 import {
   asApiGatewayResponseSchema,
   askLambdaEndpoint,
   genLambdaEndpoint,
   runLambdaEndpoint,
 } from '../src/index';
+import { asLogLineMasked } from './.test.assets/asLogLineMasked';
 
 /**
  * .what = masks the volatile fields of a peer answer in a serialized value
@@ -140,51 +140,56 @@ describe('the sqs queue input', () => {
     }),
   };
 
-  given('[case1] a consumer reaches perRecord through the family object', () => {
-    /**
-     * .what = the shape the readme's own sqs example publishes
-     * .why = a consumer copies the readme. if the readme's four-slot destructure does not
-     *        compile and run from `src/index`, the doc is the defect
-     */
-    const handler = genLambdaEndpoint.forSqs.perRecord({
-      schema: SCHEMA_ORDER,
-      invoke: async ({ payload, headers, event }, { log }) => {
-        seen.push({
-          orderId: payload.orderId,
-          source: headers.OrderSource,
-          recordCount: event.records.length,
-          exidPresent: typeof log.trail?.exid === 'string',
-        });
-      },
-    });
-
-    const seen: {
-      orderId: string;
-      source: string | undefined;
-      recordCount: number;
-      exidPresent: boolean;
-    }[] = [];
-
-    when('[t0] one message arrives on the queue', () => {
-      const observed = useThen('the invoke completes', async () => {
-        await runLambdaEndpoint.onReferenced({ handler, struct: { payload: 'ancient' },
-          event: asSqsEvent({
-            messages: [
-              {
-                body: JSON.stringify({ orderId: 'ord-1' }),
-                headers: { OrderSource: 'web' },
-              },
-            ],
-          }),
-        });
-        return seen[0];
+  given(
+    '[case1] a consumer reaches perRecord through the family object',
+    () => {
+      /**
+       * .what = the shape the readme's own sqs example publishes
+       * .why = a consumer copies the readme. if the readme's four-slot destructure does not
+       *        compile and run from `src/index`, the doc is the defect
+       */
+      const handler = genLambdaEndpoint.forSqs.perRecord({
+        schema: SCHEMA_ORDER,
+        invoke: async ({ payload, headers, event }, { log }) => {
+          seen.push({
+            orderId: payload.orderId,
+            source: headers.OrderSource,
+            recordCount: event.records.length,
+            exidPresent: typeof log.trail?.exid === 'string',
+          });
+        },
       });
 
-      then('the handler read all four slots', () => {
-        expect(observed).toMatchSnapshot();
+      const seen: {
+        orderId: string;
+        source: string | undefined;
+        recordCount: number;
+        exidPresent: boolean;
+      }[] = [];
+
+      when('[t0] one message arrives on the queue', () => {
+        const observed = useThen('the invoke completes', async () => {
+          await runLambdaEndpoint.onReferenced({
+            handler,
+            struct: { payload: 'ancient' },
+            event: asSqsEvent({
+              messages: [
+                {
+                  body: JSON.stringify({ orderId: 'ord-1' }),
+                  headers: { OrderSource: 'web' },
+                },
+              ],
+            }),
+          });
+          return seen[0];
+        });
+
+        then('the handler read all four slots', () => {
+          expect(observed).toMatchSnapshot();
+        });
       });
-    });
-  });
+    },
+  );
 
   given('[case2] a batch reaches a perRecord handler', () => {
     /**
@@ -204,14 +209,18 @@ describe('the sqs queue input', () => {
 
     when('[t0] two messages arrive in one invoke', () => {
       const caught = useThen('the invoke is refused', async () => {
-        const error = await runLambdaEndpoint.onReferenced({ handler, struct: { payload: 'ancient' },
-          event: asSqsEvent({
-            messages: [
-              { body: JSON.stringify({ orderId: 'ord-1' }) },
-              { body: JSON.stringify({ orderId: 'ord-2' }) },
-            ],
-          }),
-        }).catch((thrown: Error) => thrown);
+        const error = await runLambdaEndpoint
+          .onReferenced({
+            handler,
+            struct: { payload: 'ancient' },
+            event: asSqsEvent({
+              messages: [
+                { body: JSON.stringify({ orderId: 'ord-1' }) },
+                { body: JSON.stringify({ orderId: 'ord-2' }) },
+              ],
+            }),
+          })
+          .catch((thrown: Error) => thrown);
 
         return {
           threw: error instanceof Error,
@@ -264,45 +273,53 @@ describe('the sqs queue input', () => {
       exidPresent: boolean;
     }[] = [];
 
-    when('[t0] a batch of three arrives, one poison and one unparseable', () => {
-      const observed = useThen('the invoke completes', async () => {
-        const response = await runLambdaEndpoint.onReferenced({ handler, struct: { payload: 'ancient' },
-          event: asSqsEvent({
-            messages: [
-              { body: JSON.stringify({ orderId: 'ord-ok' }) },
-              { body: JSON.stringify({ orderId: 'ord-poison' }) },
-              { body: JSON.stringify({ orderId: 404 }) },
-            ],
-          }),
-        });
-        return { response, handoff: seen[0] };
-      });
-
-      /**
-       * .what = the two dispositions a batch can give a message it did not serve, side by side
-       * .why = `msg-1` is the handler's own non-report, so sqs retries it. `msg-2` is the sdk's
-       *        schema refusal, a caller fault, so it is acknowledged and never retried
-       *        (`invariant.constraint-errors-never-redrive-sqs`). a suite that proved only one
-       *        would leave the other free to regress
-       */
-      // .verdict = a schema refusal is a caller fault, so sqs deletes it (human, sdk-aws-lambda#73; F7)
-      then(
-        "the handler's unreported record is retried; the schema refusal is acknowledged",
-        () => {
-          expect(observed.response).toEqual({
-            batchItemFailures: [{ itemIdentifier: 'msg-1' }],
+    when(
+      '[t0] a batch of three arrives, one poison and one unparseable',
+      () => {
+        const observed = useThen('the invoke completes', async () => {
+          const response = await runLambdaEndpoint.onReferenced({
+            handler,
+            struct: { payload: 'ancient' },
+            event: asSqsEvent({
+              messages: [
+                { body: JSON.stringify({ orderId: 'ord-ok' }) },
+                { body: JSON.stringify({ orderId: 'ord-poison' }) },
+                { body: JSON.stringify({ orderId: 404 }) },
+              ],
+            }),
           });
-        },
-      );
+          return { response, handoff: seen[0] };
+        });
 
-      then('sqs reads only msg-1 to retry; the refused msg-2 is absent, so deleted', () => {
-        expect(observed.response).toMatchSnapshot();
-      });
+        /**
+         * .what = the two dispositions a batch can give a message it did not serve, side by side
+         * .why = `msg-1` is the handler's own non-report, so sqs retries it. `msg-2` is the sdk's
+         *        schema refusal, a caller fault, so it is acknowledged and never retried
+         *        (`invariant.constraint-errors-never-redrive-sqs`). a suite that proved only one
+         *        would leave the other free to regress
+         */
+        // .verdict = a schema refusal is a caller fault, so sqs deletes it (human, sdk-aws-lambda#73; F7)
+        then(
+          "the handler's unreported record is retried; the schema refusal is acknowledged",
+          () => {
+            expect(observed.response).toEqual({
+              batchItemFailures: [{ itemIdentifier: 'msg-1' }],
+            });
+          },
+        );
 
-      then('the refused message never reached the handler', () => {
-        expect(observed.handoff).toMatchSnapshot();
-      });
-    });
+        then(
+          'sqs reads only msg-1 to retry; the refused msg-2 is absent, so deleted',
+          () => {
+            expect(observed.response).toMatchSnapshot();
+          },
+        );
+
+        then('the refused message never reached the handler', () => {
+          expect(observed.handoff).toMatchSnapshot();
+        });
+      },
+    );
 
     /**
      * .what = the other response variants a queue can read off one batch
@@ -350,8 +367,13 @@ describe('the sqs queue input', () => {
 
         // the refused ids ride beside the response, so this snapshot cannot read as `[t1]`'s served batch
         const refusedIds = outcome.lines
-          .map((line) => asWarnLineMasked({ lines: [line], message: 'sqs.record.refused' }))
-          .map((entry) => (entry?.metadata as { id?: unknown } | undefined)?.id ?? null)
+          .map((line) =>
+            asWarnLineMasked({ lines: [line], message: 'sqs.record.refused' }),
+          )
+          .map(
+            (entry) =>
+              (entry?.metadata as { id?: unknown } | undefined)?.id ?? null,
+          )
           .filter((id) => id !== null);
         expect(refusedIds).toEqual(['msg-0', 'msg-1']);
         expect({ response: outcome.result, refusedIds }).toMatchSnapshot();
@@ -420,7 +442,9 @@ describe('the sqs queue input', () => {
 
     when('[t0] the message arrives', () => {
       const observed = useThen('the invoke completes', async () => {
-        await runLambdaEndpoint.onReferenced({ handler, struct: { payload: 'ancient' },
+        await runLambdaEndpoint.onReferenced({
+          handler,
+          struct: { payload: 'ancient' },
           event: asSqsEvent({
             messages: [
               {
@@ -457,11 +481,15 @@ describe('the sqs queue input', () => {
 
     when('[t0] the batch arrives', () => {
       const caught = useThen('the invoke is refused', async () => {
-        const error = await runLambdaEndpoint.onReferenced({ handler, struct: { payload: 'ancient' },
-          event: asSqsEvent({
-            messages: [{ body: JSON.stringify({ orderId: 'ord-1' }) }],
-          }),
-        }).catch((thrown: Error) => thrown);
+        const error = await runLambdaEndpoint
+          .onReferenced({
+            handler,
+            struct: { payload: 'ancient' },
+            event: asSqsEvent({
+              messages: [{ body: JSON.stringify({ orderId: 'ord-1' }) }],
+            }),
+          })
+          .catch((thrown: Error) => thrown);
 
         return {
           message: error instanceof Error ? error.message : null,
@@ -534,16 +562,19 @@ describe('the sqs queue input', () => {
         expect(outcome.settled).toEqual({ failed: false, cause: null });
       });
 
-      then('the operator reads one warn line that names the schema refusal', () => {
-        const metadata = outcome.entry?.metadata as Record<string, unknown>;
-        expect(outcome.entry?.level).toEqual('warn');
-        expect(metadata.id).toEqual('msg-0');
-        expect(metadata.class).toEqual('ConstraintError');
-        expect({
-          settled: outcome.settled,
-          entry: outcome.entry,
-        }).toMatchSnapshot();
-      });
+      then(
+        'the operator reads one warn line that names the schema refusal',
+        () => {
+          const metadata = outcome.entry?.metadata as Record<string, unknown>;
+          expect(outcome.entry?.level).toEqual('warn');
+          expect(metadata.id).toEqual('msg-0');
+          expect(metadata.class).toEqual('ConstraintError');
+          expect({
+            settled: outcome.settled,
+            entry: outcome.entry,
+          }).toMatchSnapshot();
+        },
+      );
     });
 
     when('[t1] the handler throws a ConstraintError', () => {
@@ -607,12 +638,15 @@ describe('the sqs queue input', () => {
         ),
       );
 
-      then('the invoke fails on the handler fault, so sqs redrives the message', () => {
-        expect(outcome.failed).toEqual(true);
-        expect(outcome.cause?.class).toEqual('MalfunctionError');
-        expect(outcome.cause?.headline).toContain('the upstream is down');
-        expect(outcome).toMatchSnapshot();
-      });
+      then(
+        'the invoke fails on the handler fault, so sqs redrives the message',
+        () => {
+          expect(outcome.failed).toEqual(true);
+          expect(outcome.cause?.class).toEqual('MalfunctionError');
+          expect(outcome.cause?.headline).toContain('the upstream is down');
+          expect(outcome).toMatchSnapshot();
+        },
+      );
     });
 
     when('[t1] a perBatch handler throws a ConstraintError', () => {
@@ -637,12 +671,15 @@ describe('the sqs queue input', () => {
       );
 
       // the throw names no record, so it is forwarded whatever its class
-      then('the invoke fails on the forwarded throw, so sqs redrives the whole batch', () => {
-        expect(outcome.failed).toEqual(true);
-        expect(outcome.cause?.class).toEqual('ConstraintError');
-        expect(outcome.cause?.headline).toContain('the batch is refused');
-        expect(outcome).toMatchSnapshot();
-      });
+      then(
+        'the invoke fails on the forwarded throw, so sqs redrives the whole batch',
+        () => {
+          expect(outcome.failed).toEqual(true);
+          expect(outcome.cause?.class).toEqual('ConstraintError');
+          expect(outcome.cause?.headline).toContain('the batch is refused');
+          expect(outcome).toMatchSnapshot();
+        },
+      );
     });
 
     /**
@@ -685,69 +722,89 @@ describe('the sqs queue input', () => {
         );
       });
 
-      then('the invoke fails on the handler fault, so the refused record redrives too', () => {
-        expect(outcome.settled.failed).toEqual(true);
-        expect(outcome.settled.cause?.class).toEqual('MalfunctionError');
-        expect(outcome).toMatchSnapshot();
-      });
+      then(
+        'the invoke fails on the handler fault, so the refused record redrives too',
+        () => {
+          expect(outcome.settled.failed).toEqual(true);
+          expect(outcome.settled.cause?.class).toEqual('MalfunctionError');
+          expect(outcome).toMatchSnapshot();
+        },
+      );
     });
   });
 
-  given('[case8] a perBatch schema whose own callback throws a fault of ours', () => {
-    /**
-     * .what = the `sqs.record.invalid` line, read at the live outlet through the export
-     * .why = it is the one trace of a schema defect of ours, and the record redrives on it. its
-     *        peer `sqs.record.refused` is pinned here at the same grain, so both operator lines
-     *        are reviewable as a diff
-     */
-    when('[t0] a batch arrives with one record that breaks the schema', () => {
-      const outcome = useThen('the invoke settles', async () => {
-        const { result: response, lines } = await withWarnLines(async () =>
-          runLambdaEndpoint.onReferenced({
-            handler: genLambdaEndpoint.forSqs.perBatch({
-              schema: {
-                input: SCHEMA_ORDER.input.refine((value) => {
-                  if (value.payload.orderId === 'ord-boom')
-                    throw new Error('the refine callback broke');
-                  return true;
+  given(
+    '[case8] a perBatch schema whose own callback throws a fault of ours',
+    () => {
+      /**
+       * .what = the `sqs.record.invalid` line, read at the live outlet through the export
+       * .why = it is the one trace of a schema defect of ours, and the record redrives on it. its
+       *        peer `sqs.record.refused` is pinned here at the same grain, so both operator lines
+       *        are reviewable as a diff
+       */
+      when(
+        '[t0] a batch arrives with one record that breaks the schema',
+        () => {
+          const outcome = useThen('the invoke settles', async () => {
+            const { result: response, lines } = await withWarnLines(async () =>
+              runLambdaEndpoint.onReferenced({
+                handler: genLambdaEndpoint.forSqs.perBatch({
+                  schema: {
+                    input: SCHEMA_ORDER.input.refine((value) => {
+                      if (value.payload.orderId === 'ord-boom')
+                        throw new Error('the refine callback broke');
+                      return true;
+                    }),
+                  },
+                  invoke: async ({ records }) => ({ successes: records }),
                 }),
-              },
-              invoke: async ({ records }) => ({ successes: records }),
-            }),
-            struct: { payload: 'ancient' },
-            event: asSqsEvent({
-              messages: [
-                { body: JSON.stringify({ orderId: 'ord-0' }) },
-                { body: JSON.stringify({ orderId: 'ord-boom' }) },
-              ],
-            }),
-          }),
-        );
-        const entry = asWarnLineMasked({ lines, message: 'sqs.record.invalid' });
-        const metadata = (entry?.metadata ?? {}) as Record<string, unknown>;
-        const entryMasked: Record<string, unknown> | null = entry && {
-          ...entry,
-          // the stack's frames carry this machine's paths, so it is masked as its unit peer masks it
-          metadata: { ...metadata, stack: '<stack>' },
-        };
-        return { response, entry: entryMasked };
-      });
+                struct: { payload: 'ancient' },
+                event: asSqsEvent({
+                  messages: [
+                    { body: JSON.stringify({ orderId: 'ord-0' }) },
+                    { body: JSON.stringify({ orderId: 'ord-boom' }) },
+                  ],
+                }),
+              }),
+            );
+            const entry = asWarnLineMasked({
+              lines,
+              message: 'sqs.record.invalid',
+            });
+            const metadata = (entry?.metadata ?? {}) as Record<string, unknown>;
+            const entryMasked: Record<string, unknown> | null = entry && {
+              ...entry,
+              // the stack's frames carry this machine's paths, so it is masked as its unit peer masks it
+              metadata: { ...metadata, stack: '<stack>' },
+            };
+            return { response, entry: entryMasked };
+          });
 
-      then('the record that met the fault of ours is retried alone', () => {
-        expect(outcome.response).toEqual({
-          batchItemFailures: [{ itemIdentifier: 'msg-1' }],
-        });
-      });
+          then('the record that met the fault of ours is retried alone', () => {
+            expect(outcome.response).toEqual({
+              batchItemFailures: [{ itemIdentifier: 'msg-1' }],
+            });
+          });
 
-      then('the operator reads one error line that names the record and the cause', () => {
-        expect(outcome.entry?.level).toEqual('error');
-        const metadata = outcome.entry?.metadata as Record<string, unknown>;
-        expect(metadata.id).toEqual('msg-1');
-        expect(metadata.errorMessage).toEqual('the refine callback broke');
-        expect(outcome.entry).toMatchSnapshot();
-      });
-    });
-  });
+          then(
+            'the operator reads one error line that names the record and the cause',
+            () => {
+              expect(outcome.entry?.level).toEqual('error');
+              const metadata = outcome.entry?.metadata as Record<
+                string,
+                unknown
+              >;
+              expect(metadata.id).toEqual('msg-1');
+              expect(metadata.errorMessage).toEqual(
+                'the refine callback broke',
+              );
+              expect(outcome.entry).toMatchSnapshot();
+            },
+          );
+        },
+      );
+    },
+  );
 
   /**
    * .what = a perRecord handler asks a real peer over http, and the peer refuses the request the
@@ -757,287 +814,344 @@ describe('the sqs queue input', () => {
    *        message is acknowledged (`invariant.constraint-errors-never-redrive-sqs`, sdk-aws-lambda#77).
    *        the `handler.output` level is read beside it, since on-call filters by that level
    */
-  given('[case9] a perRecord or perBatch handler whose peer refuses the request it composed', () => {
-    const peer = useBeforeAll(async () =>
-      genApiGatewayProxyHarness({
-        handler: genLambdaEndpoint.forApiGateway({
-          schema: {
-            input: z.object({ payload: z.object({ sku: z.string().min(3) }) }),
-            output: asApiGatewayResponseSchema({
-              payload: z.object({ reserved: z.boolean() }),
-            }),
-          },
-          invoke: async () => ({ payload: { reserved: true } }),
+  given(
+    '[case9] a perRecord or perBatch handler whose peer refuses the request it composed',
+    () => {
+      const peer = useBeforeAll(async () =>
+        genApiGatewayProxyHarness({
+          handler: genLambdaEndpoint.forApiGateway({
+            schema: {
+              input: z.object({
+                payload: z.object({ sku: z.string().min(3) }),
+              }),
+              output: asApiGatewayResponseSchema({
+                payload: z.object({ reserved: z.boolean() }),
+              }),
+            },
+            invoke: async () => ({ payload: { reserved: true } }),
+          }),
         }),
-      }),
-    );
-    afterAll(async () => peer.close());
+      );
+      afterAll(async () => peer.close());
 
-    /**
-     * .what = a perRecord handler that composes a bad request to the peer, under the opt it is given
-     * .why = the message itself is valid; the handler built the bad body
-     */
-    const genHandler = (input: {
-      refusal: { as: 'ConstraintError' | 'LambdaEndpointRefusedError' };
-      leaf: 'perRecord' | 'perBatch';
-    }): Parameters<typeof runLambdaEndpoint.onReferenced>[0]['handler'] => {
-      const askPeer = async (context: {
-        log: Parameters<typeof askLambdaEndpoint.viaApiGateway>[1]['log'];
-      }): Promise<void> => {
-        await askLambdaEndpoint.viaApiGateway(
-          {
-            url: `${peer.url}/reserve`,
-            method: 'POST',
-            body: { sku: 'x' },
-            refusal: input.refusal,
-          },
-          { log: context.log },
-        );
-      };
-      if (input.leaf === 'perBatch')
-        return genLambdaEndpoint.forSqs.perBatch({
+      /**
+       * .what = a perRecord handler that composes a bad request to the peer, under the opt it is given
+       * .why = the message itself is valid; the handler built the bad body
+       */
+      const genHandler = (input: {
+        refusal: { as: 'ConstraintError' | 'LambdaEndpointRefusedError' };
+        leaf: 'perRecord' | 'perBatch';
+      }): Parameters<typeof runLambdaEndpoint.onReferenced>[0]['handler'] => {
+        const askPeer = async (context: {
+          log: Parameters<typeof askLambdaEndpoint.viaApiGateway>[1]['log'];
+        }): Promise<void> => {
+          await askLambdaEndpoint.viaApiGateway(
+            {
+              url: `${peer.url}/reserve`,
+              method: 'POST',
+              body: { sku: 'x' },
+              refusal: input.refusal,
+            },
+            { log: context.log },
+          );
+        };
+        if (input.leaf === 'perBatch')
+          return genLambdaEndpoint.forSqs.perBatch({
+            schema: SCHEMA_ORDER,
+            invoke: async ({ records }, { log }) => {
+              await askPeer({ log });
+              return { successes: records };
+            },
+          });
+        return genLambdaEndpoint.forSqs.perRecord({
           schema: SCHEMA_ORDER,
-          invoke: async ({ records }, { log }) => {
-            await askPeer({ log });
-            return { successes: records };
-          },
+          invoke: async (_, { log }) => askPeer({ log }),
         });
-      return genLambdaEndpoint.forSqs.perRecord({
-        schema: SCHEMA_ORDER,
-        invoke: async (_, { log }) => askPeer({ log }),
-      });
-    };
+      };
 
-    /**
-     * .what = runs one message through the handler, with the two lines on-call reads
-     * .why = the port of the harness rides the url in each message, so it is masked
-     */
-    const runOneMessage = async (input: {
-      refusal: { as: 'ConstraintError' | 'LambdaEndpointRefusedError' };
-      leaf: 'perRecord' | 'perBatch';
-    }) => {
-      const { result: settled, lines } = await withWarnLines(async () =>
-        asInvokeSettled(
-          runLambdaEndpoint.onReferenced({
-            handler: genHandler(input),
-            struct: { payload: 'ancient' },
-            event: asSqsEvent({
-              messages: [{ body: JSON.stringify({ orderId: 'ord-0' }) }],
+      /**
+       * .what = runs one message through the handler, with the two lines on-call reads
+       * .why = the port of the harness rides the url in each message, so it is masked
+       */
+      const runOneMessage = async (input: {
+        refusal: { as: 'ConstraintError' | 'LambdaEndpointRefusedError' };
+        leaf: 'perRecord' | 'perBatch';
+      }) => {
+        const { result: settled, lines } = await withWarnLines(async () =>
+          asInvokeSettled(
+            runLambdaEndpoint.onReferenced({
+              handler: genHandler(input),
+              struct: { payload: 'ancient' },
+              event: asSqsEvent({
+                messages: [{ body: JSON.stringify({ orderId: 'ord-0' }) }],
+              }),
+            }),
+          ),
+        );
+        const refused = asWarnLineMasked({
+          lines,
+          message: 'sqs.record.refused',
+        });
+        return {
+          settled: JSON.parse(asPortMasked(JSON.stringify(settled))),
+          // the peer runs in this process too, so its own line comes first, then the handler's
+          outputLevels: asOutputLevels({ lines }),
+          // each handler.output line whole, save its volatile fields, as `[case10]` snaps them
+          outputs: lines
+            .filter(
+              (line): line is Record<string, unknown> =>
+                typeof line === 'object' &&
+                line !== null &&
+                (line as { message?: unknown }).message === 'handler.output',
+            )
+            .map((line) => asLogLineMasked({ line })),
+          refused: refused && JSON.parse(asPortMasked(JSON.stringify(refused))),
+        };
+      };
+
+      when('[t0] a perRecord handler takes the default opt', () => {
+        const outcome = useThen('the invoke settles', async () =>
+          runOneMessage({
+            refusal: { as: 'LambdaEndpointRefusedError' },
+            leaf: 'perRecord',
+          }),
+        );
+
+        then(
+          'the invoke fails on the refusal, so sqs redrives the message',
+          () => {
+            expect(outcome.settled.failed).toEqual(true);
+            expect(outcome.settled.cause?.class).toEqual(
+              'LambdaEndpointRefusedError',
+            );
+            expect(outcome.settled.cause?.headline).toContain(
+              'refused the request',
+            );
+          },
+        );
+
+        then(
+          'no refusal line is written, since the message is not acknowledged',
+          () => {
+            expect(outcome.refused).toEqual(null);
+          },
+        );
+
+        then(
+          'the operator reads the peer line at warn, then the handler line at error',
+          () => {
+            expect(outcome.outputLevels).toEqual(['warn', 'error']);
+            expect(outcome).toMatchSnapshot();
+          },
+        );
+      });
+
+      when('[t1] a perRecord handler opts into pass-through', () => {
+        const outcome = useThen('the invoke settles', async () =>
+          runOneMessage({
+            refusal: { as: 'ConstraintError' },
+            leaf: 'perRecord',
+          }),
+        );
+
+        then('the invoke succeeds, so sqs deletes the message', () => {
+          expect(outcome.settled).toEqual({ failed: false, cause: null });
+        });
+
+        then(
+          'the operator reads one warn line that names the record and the peer reason',
+          () => {
+            const metadata = outcome.refused?.metadata as Record<
+              string,
+              unknown
+            >;
+            expect(outcome.refused?.level).toEqual('warn');
+            expect(metadata.id).toEqual('msg-0');
+            expect(metadata.class).toEqual('ConstraintError');
+            expect(String(metadata.errorMessage)).toContain('sku');
+          },
+        );
+
+        // perRecord catches the caller fault inside its logic, so the chain sees a success
+        then(
+          'only the peer writes handler.output at warn; the handler writes none',
+          () => {
+            expect(outcome.outputLevels).toEqual(['warn']);
+            expect(outcome).toMatchSnapshot();
+          },
+        );
+      });
+
+      when('[t2] a perBatch handler takes the default opt', () => {
+        const outcome = useThen('the invoke settles', async () =>
+          runOneMessage({
+            refusal: { as: 'LambdaEndpointRefusedError' },
+            leaf: 'perBatch',
+          }),
+        );
+
+        then(
+          'the invoke fails on the refusal, so sqs redrives the batch',
+          () => {
+            expect(outcome.settled.failed).toEqual(true);
+            expect(outcome.settled.cause?.class).toEqual(
+              'LambdaEndpointRefusedError',
+            );
+          },
+        );
+
+        then(
+          'the operator reads the peer line at warn, then the handler line at error',
+          () => {
+            expect(outcome.outputLevels).toEqual(['warn', 'error']);
+            expect(outcome).toMatchSnapshot();
+          },
+        );
+      });
+
+      when('[t3] a perBatch handler opts into pass-through', () => {
+        const outcome = useThen('the invoke settles', async () =>
+          runOneMessage({
+            refusal: { as: 'ConstraintError' },
+            leaf: 'perBatch',
+          }),
+        );
+
+        // a perBatch caller fault fails the invoke whole, as `[case10][t1]` shows for a bare throw
+        then(
+          'the invoke fails on the ConstraintError, and the handler line is at warn',
+          () => {
+            expect(outcome.settled.failed).toEqual(true);
+            expect(outcome.settled.cause?.class).toEqual('ConstraintError');
+            expect(outcome.outputLevels).toEqual(['warn', 'warn']);
+            expect(outcome).toMatchSnapshot();
+          },
+        );
+      });
+    },
+  );
+
+  given(
+    '[case10] the handler.output level of each sqs failure the chain observes',
+    () => {
+      /**
+       * .what = the level on-call filters by, per sqs leaf and per fault class
+       * .why = a failed invoke that logs at debug hides the failure (sdk-aws-lambda#77)
+       */
+      const runOne = async (input: {
+        handler: Parameters<
+          typeof runLambdaEndpoint.onReferenced
+        >[0]['handler'];
+      }) => {
+        const { result: settled, lines } = await withWarnLines(async () =>
+          asInvokeSettled(
+            runLambdaEndpoint.onReferenced({
+              handler: input.handler,
+              struct: { payload: 'ancient' },
+              event: asSqsEvent({
+                messages: [{ body: JSON.stringify({ orderId: 'ord-0' }) }],
+              }),
+            }),
+          ),
+        );
+        // each handler.output and handler.error line is kept whole, save its volatile fields
+        const asLinesOf = (of: { message: string }) =>
+          lines
+            .filter(
+              (line): line is Record<string, unknown> =>
+                typeof line === 'object' &&
+                line !== null &&
+                (line as { message?: unknown }).message === of.message,
+            )
+            .map((line) => asLogLineMasked({ line }));
+        return {
+          failed: settled.failed,
+          outputLevels: asOutputLevels({ lines }),
+          outputs: asLinesOf({ message: 'handler.output' }),
+          errors: asLinesOf({ message: 'handler.error' }),
+        };
+      };
+
+      when('[t0] a perRecord handler throws a MalfunctionError', () => {
+        const outcome = useThen('the invoke settles', async () =>
+          runOne({
+            handler: genLambdaEndpoint.forSqs.perRecord({
+              schema: SCHEMA_ORDER,
+              invoke: async () => {
+                throw new MalfunctionError('the upstream is down');
+              },
             }),
           }),
-        ),
-      );
-      const refused = asWarnLineMasked({ lines, message: 'sqs.record.refused' });
-      return {
-        settled: JSON.parse(asPortMasked(JSON.stringify(settled))),
-        // the peer runs in this process too, so its own line comes first, then the handler's
-        outputLevels: asOutputLevels({ lines }),
-        // each handler.output line whole, save its volatile fields, as `[case10]` snaps them
-        outputs: lines
-          .filter(
-            (line): line is Record<string, unknown> =>
-              typeof line === 'object' &&
-              line !== null &&
-              (line as { message?: unknown }).message === 'handler.output',
-          )
-          .map((line) => asLogLineMasked({ line })),
-        refused: refused && JSON.parse(asPortMasked(JSON.stringify(refused))),
-      };
-    };
+        );
 
-    when('[t0] a perRecord handler takes the default opt', () => {
-      const outcome = useThen('the invoke settles', async () =>
-        runOneMessage({
-          refusal: { as: 'LambdaEndpointRefusedError' },
-          leaf: 'perRecord',
-        }),
-      );
+        then('handler.output is written at error', () => {
+          expect(outcome.failed).toEqual(true);
+          expect(outcome.outputLevels).toEqual(['error']);
+        });
 
-      then('the invoke fails on the refusal, so sqs redrives the message', () => {
-        expect(outcome.settled.failed).toEqual(true);
-        expect(outcome.settled.cause?.class).toEqual('LambdaEndpointRefusedError');
-        expect(outcome.settled.cause?.headline).toContain('refused the request');
+        then('handler.error is written once, at error', () => {
+          expect(outcome.errors.map((line) => line.level)).toEqual(['error']);
+        });
+
+        then('the outcome and its lines match snapshot', () => {
+          expect(outcome).toMatchSnapshot();
+        });
       });
 
-      then('no refusal line is written, since the message is not acknowledged', () => {
-        expect(outcome.refused).toEqual(null);
-      });
-
-      then('the operator reads the peer line at warn, then the handler line at error', () => {
-        expect(outcome.outputLevels).toEqual(['warn', 'error']);
-        expect(outcome).toMatchSnapshot();
-      });
-    });
-
-    when('[t1] a perRecord handler opts into pass-through', () => {
-      const outcome = useThen('the invoke settles', async () =>
-        runOneMessage({ refusal: { as: 'ConstraintError' }, leaf: 'perRecord' }),
-      );
-
-      then('the invoke succeeds, so sqs deletes the message', () => {
-        expect(outcome.settled).toEqual({ failed: false, cause: null });
-      });
-
-      then('the operator reads one warn line that names the record and the peer reason', () => {
-        const metadata = outcome.refused?.metadata as Record<string, unknown>;
-        expect(outcome.refused?.level).toEqual('warn');
-        expect(metadata.id).toEqual('msg-0');
-        expect(metadata.class).toEqual('ConstraintError');
-        expect(String(metadata.errorMessage)).toContain('sku');
-      });
-
-      // perRecord catches the caller fault inside its logic, so the chain sees a success
-      then('only the peer writes handler.output at warn; the handler writes none', () => {
-        expect(outcome.outputLevels).toEqual(['warn']);
-        expect(outcome).toMatchSnapshot();
-      });
-    });
-
-    when('[t2] a perBatch handler takes the default opt', () => {
-      const outcome = useThen('the invoke settles', async () =>
-        runOneMessage({
-          refusal: { as: 'LambdaEndpointRefusedError' },
-          leaf: 'perBatch',
-        }),
-      );
-
-      then('the invoke fails on the refusal, so sqs redrives the batch', () => {
-        expect(outcome.settled.failed).toEqual(true);
-        expect(outcome.settled.cause?.class).toEqual('LambdaEndpointRefusedError');
-      });
-
-      then('the operator reads the peer line at warn, then the handler line at error', () => {
-        expect(outcome.outputLevels).toEqual(['warn', 'error']);
-        expect(outcome).toMatchSnapshot();
-      });
-    });
-
-    when('[t3] a perBatch handler opts into pass-through', () => {
-      const outcome = useThen('the invoke settles', async () =>
-        runOneMessage({ refusal: { as: 'ConstraintError' }, leaf: 'perBatch' }),
-      );
-
-      // a perBatch caller fault fails the invoke whole, as `[case10][t1]` shows for a bare throw
-      then('the invoke fails on the ConstraintError, and the handler line is at warn', () => {
-        expect(outcome.settled.failed).toEqual(true);
-        expect(outcome.settled.cause?.class).toEqual('ConstraintError');
-        expect(outcome.outputLevels).toEqual(['warn', 'warn']);
-        expect(outcome).toMatchSnapshot();
-      });
-    });
-  });
-
-  given('[case10] the handler.output level of each sqs failure the chain observes', () => {
-    /**
-     * .what = the level on-call filters by, per sqs leaf and per fault class
-     * .why = a failed invoke that logs at debug hides the failure (sdk-aws-lambda#77)
-     */
-    const runOne = async (input: { handler: Parameters<typeof runLambdaEndpoint.onReferenced>[0]['handler'] }) => {
-      const { result: settled, lines } = await withWarnLines(async () =>
-        asInvokeSettled(
-          runLambdaEndpoint.onReferenced({
-            handler: input.handler,
-            struct: { payload: 'ancient' },
-            event: asSqsEvent({
-              messages: [{ body: JSON.stringify({ orderId: 'ord-0' }) }],
+      when('[t1] a perBatch handler throws a ConstraintError', () => {
+        const outcome = useThen('the invoke settles', async () =>
+          runOne({
+            handler: genLambdaEndpoint.forSqs.perBatch({
+              schema: SCHEMA_ORDER,
+              invoke: async () => {
+                throw new ConstraintError('the batch is refused');
+              },
             }),
           }),
-        ),
-      );
-      // each handler.output and handler.error line is kept whole, save its volatile fields
-      const asLinesOf = (of: { message: string }) =>
-        lines
-          .filter(
-            (line): line is Record<string, unknown> =>
-              typeof line === 'object' &&
-              line !== null &&
-              (line as { message?: unknown }).message === of.message,
-          )
-          .map((line) => asLogLineMasked({ line }));
-      return {
-        failed: settled.failed,
-        outputLevels: asOutputLevels({ lines }),
-        outputs: asLinesOf({ message: 'handler.output' }),
-        errors: asLinesOf({ message: 'handler.error' }),
-      };
-    };
+        );
 
-    when('[t0] a perRecord handler throws a MalfunctionError', () => {
-      const outcome = useThen('the invoke settles', async () =>
-        runOne({
-          handler: genLambdaEndpoint.forSqs.perRecord({
-            schema: SCHEMA_ORDER,
-            invoke: async () => {
-              throw new MalfunctionError('the upstream is down');
-            },
+        then('handler.output is written at warn', () => {
+          expect(outcome.failed).toEqual(true);
+          expect(outcome.outputLevels).toEqual(['warn']);
+        });
+
+        then(
+          'no handler.error is written: a caller fault is no server fault',
+          () => {
+            expect(outcome.errors).toEqual([]);
+          },
+        );
+
+        then('the outcome and its lines match snapshot', () => {
+          expect(outcome).toMatchSnapshot();
+        });
+      });
+
+      when('[t2] a perBatch handler throws a MalfunctionError', () => {
+        const outcome = useThen('the invoke settles', async () =>
+          runOne({
+            handler: genLambdaEndpoint.forSqs.perBatch({
+              schema: SCHEMA_ORDER,
+              invoke: async () => {
+                throw new MalfunctionError('the upstream is down');
+              },
+            }),
           }),
-        }),
-      );
+        );
 
-      then('handler.output is written at error', () => {
-        expect(outcome.failed).toEqual(true);
-        expect(outcome.outputLevels).toEqual(['error']);
+        then('handler.output is written at error', () => {
+          expect(outcome.failed).toEqual(true);
+          expect(outcome.outputLevels).toEqual(['error']);
+        });
+
+        then('handler.error is written once, at error', () => {
+          expect(outcome.errors.map((line) => line.level)).toEqual(['error']);
+        });
+
+        then('the outcome and its lines match snapshot', () => {
+          expect(outcome).toMatchSnapshot();
+        });
       });
-
-      then('handler.error is written once, at error', () => {
-        expect(outcome.errors.map((line) => line.level)).toEqual(['error']);
-      });
-
-      then('the outcome and its lines match snapshot', () => {
-        expect(outcome).toMatchSnapshot();
-      });
-    });
-
-    when('[t1] a perBatch handler throws a ConstraintError', () => {
-      const outcome = useThen('the invoke settles', async () =>
-        runOne({
-          handler: genLambdaEndpoint.forSqs.perBatch({
-            schema: SCHEMA_ORDER,
-            invoke: async () => {
-              throw new ConstraintError('the batch is refused');
-            },
-          }),
-        }),
-      );
-
-      then('handler.output is written at warn', () => {
-        expect(outcome.failed).toEqual(true);
-        expect(outcome.outputLevels).toEqual(['warn']);
-      });
-
-      then('no handler.error is written: a caller fault is no server fault', () => {
-        expect(outcome.errors).toEqual([]);
-      });
-
-      then('the outcome and its lines match snapshot', () => {
-        expect(outcome).toMatchSnapshot();
-      });
-    });
-
-    when('[t2] a perBatch handler throws a MalfunctionError', () => {
-      const outcome = useThen('the invoke settles', async () =>
-        runOne({
-          handler: genLambdaEndpoint.forSqs.perBatch({
-            schema: SCHEMA_ORDER,
-            invoke: async () => {
-              throw new MalfunctionError('the upstream is down');
-            },
-          }),
-        }),
-      );
-
-      then('handler.output is written at error', () => {
-        expect(outcome.failed).toEqual(true);
-        expect(outcome.outputLevels).toEqual(['error']);
-      });
-
-      then('handler.error is written once, at error', () => {
-        expect(outcome.errors.map((line) => line.level)).toEqual(['error']);
-      });
-
-      then('the outcome and its lines match snapshot', () => {
-        expect(outcome).toMatchSnapshot();
-      });
-    });
-  });
+    },
+  );
 });

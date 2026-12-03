@@ -2,8 +2,9 @@ import { DomainEntity } from 'domain-objects';
 import { getError, given, then, when } from 'test-fns';
 import { z } from 'zod';
 
-import { LambdaDomainObjectNotCapturableError } from '../../../domain.objects/LambdaDomainObjectNotCapturableError';
-import type { LambdaEndpointSchema } from '../../../domain.objects/LambdaEndpointSchema';
+import { LambdaDomainObjectNotCapturableError } from '@/src/domain.objects/LambdaDomainObjectNotCapturableError';
+import type { LambdaEndpointSchema } from '@/src/domain.objects/LambdaEndpointSchema';
+
 import { getAllDomainObjectsFromContracts } from './getAllDomainObjectsFromContracts';
 
 /**

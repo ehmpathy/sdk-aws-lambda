@@ -2,9 +2,10 @@ import { MalfunctionError } from 'helpful-errors';
 import { given, then, useThen, when } from 'test-fns';
 import { z } from 'zod';
 
-import { asApiGatewayResponseSchema } from '../genLambdaEndpoint/genLambdaEndpoint.forApiGateway/asApiGatewayResponseSchema';
-import { forApiGateway } from '../genLambdaEndpoint/genLambdaEndpoint.forApiGateway/genLambdaEndpoint.forApiGateway';
-import { asLambdaContext } from '../runLambdaEndpoint/context/asLambdaContext';
+import { asApiGatewayResponseSchema } from '@/src/domain.operations/genLambdaEndpoint/genLambdaEndpoint.forApiGateway/asApiGatewayResponseSchema';
+import { forApiGateway } from '@/src/domain.operations/genLambdaEndpoint/genLambdaEndpoint.forApiGateway/genLambdaEndpoint.forApiGateway';
+import { asLambdaContext } from '@/src/domain.operations/runLambdaEndpoint/context/asLambdaContext';
+
 import { asLambdaEvent } from './asLambdaEvent';
 
 /**
@@ -414,7 +415,9 @@ describe('asLambdaEvent', () => {
       then('it is an ISO string, as sns sends it', () => {
         const record = asLambdaEvent.fromSns({ messages: ['x'] }).Records[0]!;
 
-        expect(record.Sns.Timestamp).toEqual('2025-09-08T00:00:00.000Z');
+        expect(record.Sns.Timestamp).toEqual(
+          new Date(Date.UTC(2025, 8, 8)).toISOString(),
+        );
       });
 
       then('it names the same instant every other source does', () => {

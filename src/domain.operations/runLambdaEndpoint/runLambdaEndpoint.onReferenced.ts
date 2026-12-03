@@ -1,8 +1,9 @@
 import type { Context } from 'aws-lambda';
 
-import type { LambdaEndpointDialect } from '../../domain.objects/LambdaEndpointDialect';
-import { getOneTrailCarrierOfEvent } from '../lambdaEndpointWire/frame/getOneTrailCarrierOfEvent';
-import { getOneTrailCarrierOfHandler } from '../lambdaEndpointWire/frame/getOneTrailCarrierOfHandler';
+import type { LambdaEndpointDialect } from '@/src/domain.objects/LambdaEndpointDialect';
+import { getOneTrailCarrierOfEvent } from '@/src/domain.operations/lambdaEndpointWire/frame/getOneTrailCarrierOfEvent';
+import { getOneTrailCarrierOfHandler } from '@/src/domain.operations/lambdaEndpointWire/frame/getOneTrailCarrierOfHandler';
+
 import { asLambdaContext } from './context/asLambdaContext';
 import { asLambdaEndpointDialect } from './dialect/asLambdaEndpointDialect';
 import type { LambdaEndpointRunOutput } from './dialect/LambdaEndpointRunOutput';
