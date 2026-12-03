@@ -9,7 +9,9 @@
 #         this runs the same patterns over the whole changeset, early
 #
 # usage:
-#   rhx check.timestamps.sweep
+#   rhx check.timestamps.sweep              # the changeset: staged + modified + untracked
+#   rhx check.timestamps.sweep --scope all  # every tracked file: the latent set the hook
+#                                           # meets on each file's next edit
 #
 # guarantee:
 #   - every top-level pattern assignment is read from the hook itself,
@@ -19,6 +21,33 @@
 #   - exit 0 = clean, 2 = a clock time found (each listed), 1 = malfunction
 ######################################################################
 set -euo pipefail
+
+# read the scope: changes (default) or all tracked files
+SCOPE="changes"
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --scope)
+      SCOPE="${2:-}"
+      shift 2
+      ;;
+    # args rhachet passes to every skill it dispatches; not ours to read
+    --skill | --repo | --role)
+      shift 2
+      ;;
+    --help | -h)
+      sed -n '2,23p' "$0"
+      exit 0
+      ;;
+    *)
+      printf '✋ ConstraintError: unknown option %s\n   └─ fix: rhx check.timestamps.sweep [--scope changes|all]\n' "$1" >&2
+      exit 2
+      ;;
+  esac
+done
+if [ "$SCOPE" != "changes" ] && [ "$SCOPE" != "all" ]; then
+  printf '✋ ConstraintError: --scope must be changes or all, got %s\n' "$SCOPE" >&2
+  exit 2
+fi
 
 HOOK=".husky/check.timestamps.sh"
 if [ ! -f "$HOOK" ]; then
@@ -48,11 +77,21 @@ if ! UNSTAGED=$(git -c core.quotepath=off ls-files --modified --others --exclude
   exit 1
 fi
 FILES=$(printf '%s\n%s\n' "$STAGED" "$UNSTAGED" | sort -u)
+if [ "$SCOPE" = "all" ]; then
+  if ! TRACKED=$(git -c core.quotepath=off ls-files); then
+    printf '💥 MalfunctionError: git ls-files failed\n' >&2
+    exit 1
+  fi
+  FILES=$(printf '%s\n%s\n' "$FILES" "$TRACKED" | sort -u)
+fi
 
 FOUND=0
 while IFS= read -r file; do
   [ -n "$file" ] || continue
   [ -f "$file" ] || continue
+
+  # skip a binary file, as the hook's `grep -I` does
+  LC_ALL=C grep -Iq . "$file" || continue
 
   # strip iso durations, then scan; grep exits 1 on no match, 2 on a fault
   stripped=$(LC_ALL=C sed -E "s/$DURATION_PATTERN/\1/g" "$file")
@@ -73,7 +112,7 @@ while IFS= read -r file; do
 done <<<"$FILES"
 
 if [ "$FOUND" -eq 1 ]; then
-  printf '✋ ConstraintError: clock times found in changed files (listed above); build each at runtime, or mask it (e.g. [timestamp])\n' >&2
+  printf '✋ ConstraintError: clock times found (scope: %s, listed above); build each at runtime, or mask it (e.g. [timestamp])\n' "$SCOPE" >&2
   exit 2
 fi
-printf '🐢 clean — no clock time in any changed file\n'
+printf '🐢 clean — no clock time in any file (scope: %s)\n' "$SCOPE"
