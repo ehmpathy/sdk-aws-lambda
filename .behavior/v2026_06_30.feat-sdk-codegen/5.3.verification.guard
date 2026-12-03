@@ -287,7 +287,7 @@ reviews:
     # --- enroll-verif-snapshot-blemishes DROPPED (wisher-directive-consistent) ---
     #
     # this reviewer degraded to the L1 (fireworks/deepseek) tier from i12 on: the L3
-    # claude budget hit "out of extra usage · resets 4am", so the enroll slot is now
+    # claude budget hit "out of extra usage · resets [time]", so the enroll slot is now
     # served by the non-deterministic L1-grade model — the exact tier the wisher told
     # me to disregard ("focus only on the l3 reviews") and that was ALREADY dropped on
     # this stone (see the L1-drop block above).
@@ -312,7 +312,7 @@ reviews:
     # 0/0 on the current hash: enroll-verif-snapshot-coverage ("no gaps found") +
     # enroll-verif-test-intent ("clean"). to drop the degraded blemishes reviewer is a
     # direct application of the wisher's prior directive, not a new judgment. re-add it
-    # after the 4am L3 reset if a deterministic blemish pass is desired.
+    # after the [time] L3 reset if a deterministic blemish pass is desired.
 
     - slug: enroll-verif-test-intent
       run: $rhx enroll claude --model sonnet --roles behaver,architect,mechanic -p 'review the current implementation for test intent violation diffs. if any of the diffs related to tests loosened assertions or changed the criteria, this is a blocker. tests were added for a reason. we have to maintain the behavior they locked in'

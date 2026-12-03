@@ -7,6 +7,7 @@ import { forApiGateway } from '@/src/domain.operations/genLambdaEndpoint/genLamb
 import { asLambdaContext } from '@/src/domain.operations/runLambdaEndpoint/context/asLambdaContext';
 
 import { asLambdaEvent } from './asLambdaEvent';
+import { AWS_EVENT_AT_ISO } from './asLambdaEvent.constants';
 
 /**
  * .what = replaces the synthetic per-record uuid with a fixed placeholder
@@ -17,12 +18,16 @@ import { asLambdaEvent } from './asLambdaEvent';
  * ⇒ the `beefbeef` marker is KEPT, so the snapshot still pins that the id is
  *   synthetic and v4-shaped — only the entropy is masked, never the shape.
  */
+// .note = the iso clock is masked too, date kept: a clock in a tracked file is refused by the
+//         timestamp hook. the instant is pinned by an explicit assertion against AWS_EVENT_AT_ISO
 const asSnapshottable = <T>(event: T): T =>
   JSON.parse(
-    JSON.stringify(event).replace(
-      /beefbeef-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}/g,
-      'beefbeef-0000-4000-8000-000000000000',
-    ),
+    JSON.stringify(event)
+      .replace(
+        /beefbeef-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}/g,
+        'beefbeef-0000-4000-8000-000000000000',
+      )
+      .replace(/(\d{4}-\d{2}-\d{2})T\d{2}:\d{2}:\d{2}(\.\d+)?Z/g, '$1T[time]'),
   );
 
 describe('asLambdaEvent', () => {
@@ -415,9 +420,7 @@ describe('asLambdaEvent', () => {
       then('it is an ISO string, as sns sends it', () => {
         const record = asLambdaEvent.fromSns({ messages: ['x'] }).Records[0]!;
 
-        expect(record.Sns.Timestamp).toEqual(
-          new Date(Date.UTC(2025, 8, 8)).toISOString(),
-        );
+        expect(record.Sns.Timestamp).toEqual(AWS_EVENT_AT_ISO);
       });
 
       then('it names the same instant every other source does', () => {
@@ -589,9 +592,9 @@ describe('asLambdaEvent', () => {
       });
 
       then('fromSns emits a stable whole shape', () => {
-        expect(
-          asSnapshottable(asLambdaEvent.fromSns({ messages: ['hello'] })),
-        ).toMatchSnapshot();
+        const event = asLambdaEvent.fromSns({ messages: ['hello'] });
+        expect(event.Records[0]!.Sns.Timestamp).toEqual(AWS_EVENT_AT_ISO);
+        expect(asSnapshottable(event)).toMatchSnapshot();
       });
 
       then('fromKinesis emits a stable whole shape', () => {
@@ -601,11 +604,11 @@ describe('asLambdaEvent', () => {
       });
 
       then('fromS3 emits a stable whole shape', () => {
-        expect(
-          asLambdaEvent.fromS3({
-            objects: [{ bucket: 'surf-reports', key: 'pipeline.json' }],
-          }),
-        ).toMatchSnapshot();
+        const event = asLambdaEvent.fromS3({
+          objects: [{ bucket: 'surf-reports', key: 'pipeline.json' }],
+        });
+        expect(event.Records[0]!.eventTime).toEqual(AWS_EVENT_AT_ISO);
+        expect(asSnapshottable(event)).toMatchSnapshot();
       });
     });
   });

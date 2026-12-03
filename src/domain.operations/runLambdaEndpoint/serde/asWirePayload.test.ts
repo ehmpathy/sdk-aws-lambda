@@ -5,8 +5,8 @@ import type { WireDelivered } from '@/src/domain.operations/runLambdaEndpoint/di
 import { asWirePayload } from './asWirePayload';
 import { asWireStripped } from './asWireStripped';
 
-// an instant built from parts, so no clock stamp sits in source (.husky/check.timestamps.sh)
-const AT_ISO = new Date(Date.UTC(2026, 8, 8)).toISOString();
+// a date-only literal: no test here reads the time of day, so none is written
+const AT_ISO = new Date('2026-09-08').toISOString();
 
 /**
  * .what = reads the payload back the way `getParsedResponse` reads it

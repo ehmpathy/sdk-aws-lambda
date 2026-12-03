@@ -35,6 +35,6 @@ or B now. ask.
 
 ## .verdict
 
-**ruled A** — director, 2026-11-14 12:5xZ. kinesis rides `forAsk`; one refused record refuses the
+**ruled A** — director, 2026-11-14 [time]. kinesis rides `forAsk`; one refused record refuses the
 batch, and the doc carries the caution (envelope-only for a mixed stream). a `forKinesis` family with
 per-record verdicts is a dream (`forsns-forkinesis-families`), not this wish.

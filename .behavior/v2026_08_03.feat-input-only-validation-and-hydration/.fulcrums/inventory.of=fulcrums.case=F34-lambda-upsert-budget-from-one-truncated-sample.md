@@ -57,7 +57,7 @@ open question is the cold ceiling, which only a cold run reaches.
 
 ## 🔴 .the cold run — it happened, and the budget lost
 
-run `2026-09-18T23-59-39Z`, `rhx git.repo.test --what acceptance --against local --env test`, a
+run `2026-09-18T[time]`, `rhx git.repo.test --what acceptance --against local --env test`, a
 tree whose `svc-seaturtle-prep-checkContract` code hash had moved:
 
 ```

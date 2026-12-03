@@ -12,9 +12,9 @@ each time the brain session resumed — same conversation, same ~423k tokens of 
 
 ```
 actor @repo=ambient
-├─ @:mechanic  serial=670a9e8b  state=DEAD  since=2026-10-15T03:51:24.039Z
-├─ @:2634cc99  state=DEAD  since=2026-10-15T19:42:00.380Z
-└─ @:9fa6f9d7  state=LIVE  since=2026-10-15T20:07:49.062Z
+├─ @:mechanic  serial=670a9e8b  state=DEAD  since=2026-10-15T[time]
+├─ @:2634cc99  state=DEAD  since=2026-10-15T[time]
+└─ @:9fa6f9d7  state=LIVE  since=2026-10-15T[time]
 ```
 
 so the address every peer holds (`@:mechanic`) points at a dead clone:

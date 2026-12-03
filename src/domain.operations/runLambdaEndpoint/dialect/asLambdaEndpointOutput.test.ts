@@ -5,8 +5,8 @@ import { LAMBDA_ENDPOINT_ERROR_SERDE_CONTEMP } from '@/src/domain.objects/Lambda
 
 import { asLambdaEndpointOutput } from './asLambdaEndpointOutput';
 
-// an instant built from parts, so no clock stamp sits in source (.husky/check.timestamps.sh)
-const AT_ISO = new Date(Date.UTC(2026, 8, 3, 14)).toISOString();
+// a date-only literal: no test here reads the time of day, so none is written
+const AT_ISO = new Date('2026-09-03').toISOString();
 
 /**
  * .what = the unit clamp on the success-side narrow

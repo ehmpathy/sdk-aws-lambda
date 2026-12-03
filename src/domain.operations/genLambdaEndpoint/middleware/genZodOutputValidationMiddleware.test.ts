@@ -74,9 +74,9 @@ describe('genZodOutputValidationMiddleware', () => {
 
     when('[t0] validated', () => {
       then('it should apply transform', async () => {
-        const date = new Date('2024-01-01T00:00:00.000Z');
+        const date = new Date('2024-01-01');
         const result = await invokeMiddleware(schema, { timestamp: date });
-        expect(result).toEqual({ timestamp: '2024-01-01T00:00:00.000Z' });
+        expect(result).toEqual({ timestamp: JSON.parse(JSON.stringify(date)) });
       });
     });
   });

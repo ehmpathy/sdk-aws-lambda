@@ -1,6 +1,7 @@
 import { getError, given, then, when } from 'test-fns';
 
 import { LAMBDA_ENDPOINT_ERROR_SERDE_CONTEMP } from './domain.objects/LambdaEndpointErrorResponseBody';
+import { AWS_EVENT_AT_ISO } from './domain.operations/asLambdaEvent/asLambdaEvent.constants';
 import {
   asLambdaEndpointErrorEnvelopeAncient,
   asLambdaEndpointErrorEnvelopeContemp,
@@ -44,12 +45,16 @@ import {
  *   (`rule.forbid.failhide`). the `beefbeef` marker is kept, so the shape is
  *   still pinned — only the entropy is masked.
  */
+// .note = the iso clock is masked too, date kept: a clock in a tracked file is refused by the
+//         timestamp hook. the instant is pinned by an explicit assertion against AWS_EVENT_AT_ISO
 const asSnapshottable = <T>(event: T): T =>
   JSON.parse(
-    JSON.stringify(event).replace(
-      /beefbeef-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}/g,
-      'beefbeef-0000-4000-8000-000000000000',
-    ),
+    JSON.stringify(event)
+      .replace(
+        /beefbeef-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}/g,
+        'beefbeef-0000-4000-8000-000000000000',
+      )
+      .replace(/(\d{4}-\d{2}-\d{2})T\d{2}:\d{2}:\d{2}(\.\d+)?Z/g, '$1T[time]'),
   );
 
 describe('public surface shapes', () => {
@@ -91,6 +96,7 @@ describe('public surface shapes', () => {
         expect(JSON.parse(event.Records[0]!.Sns.Message)).toEqual({
           kind: 'alert',
         });
+        expect(event.Records[0]!.Sns.Timestamp).toEqual(AWS_EVENT_AT_ISO);
         expect(asSnapshottable(event)).toMatchSnapshot();
       });
 
@@ -115,7 +121,8 @@ describe('public surface shapes', () => {
         });
 
         expect(event.Records[0]!.s3.bucket.name).toEqual('photos');
-        expect(event).toMatchSnapshot();
+        expect(event.Records[0]!.eventTime).toEqual(AWS_EVENT_AT_ISO);
+        expect(asSnapshottable(event)).toMatchSnapshot();
       });
     });
   });

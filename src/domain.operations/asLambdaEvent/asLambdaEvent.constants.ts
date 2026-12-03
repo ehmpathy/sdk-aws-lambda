@@ -8,7 +8,7 @@
  * .what = the instant every event factory stamps into its envelope
  * .why = a source envelope carries a timestamp, and a fixture must be
  *        deterministic — so the instant is frozen rather than read from a clock.
- *        `2025-09-08T00:00:00Z`.
+ *        midnight utc of `2025-09-08`.
  *
  * 🔴 **the UNIT is in the name because aws does not agree with itself.** sqs and
  *    api gateway stamp epoch MILLIS; kinesis stamps epoch SECONDS. the two

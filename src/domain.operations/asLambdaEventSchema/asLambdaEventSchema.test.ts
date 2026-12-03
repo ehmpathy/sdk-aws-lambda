@@ -21,7 +21,7 @@ const SAMPLE_SNS_EVENT_FROM_AWS_DOCS = {
       EventSource: 'aws:sns',
       Sns: {
         SignatureVersion: '1',
-        Timestamp: new Date(Date.UTC(2019, 0, 2, 12, 45, 7)).toISOString(),
+        Timestamp: new Date('2019-01-02').toISOString(),
         Signature:
           'tcc6faL2yUC6dgZdmrwh1Y4cGa/ebXEkAi6RibDsvpi+tE/1+82j...65r==',
         SigningCertURL:
@@ -323,8 +323,8 @@ describe('asLambdaEventSchema', () => {
       const eventWider = {
         ...event,
         window: {
-          start: new Date(Date.UTC(2026, 10, 14)).toISOString(),
-          end: new Date(Date.UTC(2026, 10, 14, 0, 1)).toISOString(),
+          start: new Date('2026-11-14').toISOString(),
+          end: new Date('2026-11-15').toISOString(),
         },
         state: {},
         Records: [{ ...event.Records[0]!, fresh: 1 }],

@@ -36,5 +36,5 @@ the wish text, restated today, still names sqs. the wisher may want it for a rea
 
 ## .verdict
 
-**ruled B** — director, 2026-11-14 12:5xZ. sqs goes through `genLambdaEndpoint.forSqs`; no
+**ruled B** — director, 2026-11-14 [time]. sqs goes through `genLambdaEndpoint.forSqs`; no
 `fromSqs`. the docs show the sqs path through `forSqs`, which meets the wish's sqs ask.

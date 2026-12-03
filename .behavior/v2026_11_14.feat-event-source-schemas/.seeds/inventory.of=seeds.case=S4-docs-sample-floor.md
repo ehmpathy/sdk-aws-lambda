@@ -2,9 +2,9 @@
 
 ## .said
 
-> director verdict on F13, 16:3xZ Nov 14: A. release on the AWS docs samples. this is the sanctioned floor. why: A needs no credential and no prod write, and its rework is clean (a real delivery that disagrees later loosens or tightens one schema). B uses AWS credentials and hand-built infra outside declastruct-aws, which is risky and not owed for this release. C parks the release behind another repo. record the verdict in the F13 entry, keep the capture dream (with the declastruct-aws reseed for SNS, Kinesis, SQS), and drive on. 20:0xZ route complete stands.
+> director verdict on F13, [time] Nov 14: A. release on the AWS docs samples. this is the sanctioned floor. why: A needs no credential and no prod write, and its rework is clean (a real delivery that disagrees later loosens or tightens one schema). B uses AWS credentials and hand-built infra outside declastruct-aws, which is risky and not owed for this release. C parks the release behind another repo. record the verdict in the F13 entry, keep the capture dream (with the declastruct-aws reseed for SNS, Kinesis, SQS), and drive on. [time] route complete stands.
 
-— director, 2026-11-14 16:3xZ
+— director, 2026-11-14 [time]
 
 ## .settled
 

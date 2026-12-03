@@ -4,7 +4,7 @@
 
 > - F9 (warn line on refusal): scope it to these event-source schemas only. every other forAsk caller keeps its current log level.
 
-— director, 2026-11-14 12:5xZ
+— director, 2026-11-14 [time]
 
 ## .settled
 

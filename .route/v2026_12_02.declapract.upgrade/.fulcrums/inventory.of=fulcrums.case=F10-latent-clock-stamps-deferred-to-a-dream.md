@@ -24,4 +24,9 @@ a reviewer may judge the 21 source hits small enough to sweep here (`rule.requir
 
 ## .verdict
 
-awaits the human's review.
+overruled to C, by the human: drop or mask the stamps in this pr, rather than defer them.
+
+- source: a stamp whose time of day no test reads became a date-only literal (`new Date('2026-09-08')`). C1's build-from-parts forms (`Date.UTC(...)`) were dropped the same way
+- snapshots: each subject passes through a clock mask (`T[time]`, date kept), and an explicit assertion pins the instant beside it
+- prose and archives: each clock masked as `[time]`
+- the dream is retired; `rhx check.timestamps.sweep --scope all` finds no stamp in a file this pr owns

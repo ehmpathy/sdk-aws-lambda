@@ -96,7 +96,7 @@ exports[`asLambdaEvent given: [E7] the shape of every factory, pinned when: [t0]
       "awsRegion": "us-east-1",
       "eventName": "ObjectCreated:Put",
       "eventSource": "aws:s3",
-      "eventTime": "2025-09-08T00:00:00.000Z",
+      "eventTime": "2025-09-08T[time]",
       "eventVersion": "2.1",
       "requestParameters": {
         "sourceIPAddress": "127.0.0.1",
@@ -145,7 +145,7 @@ exports[`asLambdaEvent given: [E7] the shape of every factory, pinned when: [t0]
         "SignatureVersion": "1",
         "SigningCertUrl": "https://sns.us-east-1.amazonaws.com/SimpleNotificationService-example.pem",
         "Subject": "",
-        "Timestamp": "2025-09-08T00:00:00.000Z",
+        "Timestamp": "2025-09-08T[time]",
         "TopicArn": "arn:aws:sns:us-east-1:000000000000:example-topic",
         "Type": "Notification",
         "UnsubscribeUrl": "https://sns.us-east-1.amazonaws.com/?Action=Unsubscribe",

@@ -46,7 +46,7 @@ a lie". the wisher may want B before release.
 
 ## .verdict
 
-**ruled A** — director, 2026-11-14 16:3xZ. the aws docs samples are the sanctioned floor for this
+**ruled A** — director, 2026-11-14 [time]. the aws docs samples are the sanctioned floor for this
 release. A needs no credential and no prod write, and its rework is clean: a real delivery that
 disagrees later loosens or tightens one schema. B (hand-built infra outside `declastruct-aws`,
 with aws credentials) is risky and not owed; C parks the release behind another repo. the capture

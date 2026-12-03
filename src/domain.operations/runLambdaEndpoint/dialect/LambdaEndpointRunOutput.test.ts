@@ -11,9 +11,9 @@ import type {
   WireStripped,
 } from './LambdaEndpointRunOutput';
 
-// instants built from parts, so no clock stamp sits in source (.husky/check.timestamps.sh)
-const AT_ISO = new Date(Date.UTC(2026, 8, 3, 14)).toISOString();
-const AT_ISO_LATER = new Date(Date.UTC(2026, 8, 3, 15)).toISOString();
+// date-only literals: no test here reads the time of day, so none is written
+const AT_ISO = new Date('2026-09-03').toISOString();
+const AT_ISO_LATER = new Date('2026-09-04').toISOString();
 
 /**
  * .what = the TYPE-LEVEL clamp on the dialect conditional

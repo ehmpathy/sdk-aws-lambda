@@ -7,12 +7,10 @@ describe('asWireStripped', () => {
   given('[case1] a value the wire could never deliver', () => {
     when('[t0] a Date is stripped', () => {
       then('it becomes the iso string json would send', () => {
-        expect(
-          asWireStripped({
-            value: { at: new Date('2026-09-08T00:00:00.000Z') },
-            of: 'event',
-          }),
-        ).toEqual({ at: '2026-09-08T00:00:00.000Z' });
+        const at = new Date('2026-09-08');
+        expect(asWireStripped({ value: { at }, of: 'event' })).toEqual({
+          at: JSON.parse(JSON.stringify(at)),
+        });
       });
     });
 

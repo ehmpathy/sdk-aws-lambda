@@ -112,7 +112,7 @@ carries only a conclusion forces them to reconstruct your logic before they can 
 - an escalation about a **time-bound** resource with no read taken in the same turn = **blocker**
 - an escalation carried across iterations with no fresh read in any of them = **blocker**
 - an escalation that states a **property** (*"is a human-only gate"*) where the evidence supports only
-  an **observation** (*"read as locked at 14:02"*) = **blocker**
+  an **observation** (*"read as locked at [time]"*) = **blocker**
 - an escalation with no command recorded = **blocker** (it cannot be audited, per
   `rule.require.positive-control-before-absence-claims`)
 - an escalation whose remedy is well-specified and whose read is stale = **blocker** (the remedy's

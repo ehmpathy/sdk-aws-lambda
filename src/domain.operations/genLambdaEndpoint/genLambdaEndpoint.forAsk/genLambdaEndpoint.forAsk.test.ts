@@ -1406,7 +1406,7 @@ describe('forAsk', () => {
         });
 
         return handler(
-          { at: new Date(Date.UTC(2026, 9, 3)).toISOString() },
+          { at: new Date('2026-10-03').toISOString() },
           createMockContext(),
         ).then(
           (answered: unknown) => ({ answered, rejected: null }),

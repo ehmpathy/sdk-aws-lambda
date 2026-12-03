@@ -6,7 +6,7 @@
 > - F5 (kinesis rides forAsk, one bad record refuses the batch): ruled, as you guessed, with the docs caution you named. a forKinesis family with per-record failure is a dream, not this wish.
 > - F12 (forAsk carries aws-delivered events for this wish): ruled, as you guessed; families stay dreamt.
 
-— director, 2026-11-14 12:5xZ
+— director, 2026-11-14 [time]
 
 ## .settled
 
