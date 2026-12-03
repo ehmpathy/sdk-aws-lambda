@@ -12,4 +12,4 @@
 | F8 | the ci oidc role arn falls back to main's demo-account arn when the repo variable is unset, not a live `gh variable set` | clean | best-guess | 80% |
 | F9 | `useKeyrack` sets the ec2 metadata bar on its ci and no-manifest early returns, as main's env setup did | clean | best-guess | 85% |
 | F10 | the 125 latent clock stamps outside the changeset are deferred to a dream, not cleared in this upgrade | clean | best-guess | 80% |
-| F11 | F9 is kept though it diverges from a template the practice checks as an exact copy; the next upgrade reverts it until the reseed lands | clean | best-guess | 65% |
+| F11 | F9 is kept though it diverges from a template the practice checks as an exact copy; the next upgrade reverts it until the reseed lands | clean | ruled: A (driver's lean, by the human's deferral) | 65% |

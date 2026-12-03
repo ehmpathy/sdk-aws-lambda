@@ -28,4 +28,10 @@ the next upgrade reverts A by design, so A is only durable if the reseed lands. 
 
 ## .verdict
 
-awaits the human's review.
+**A, ruled 2026-12-03.** the human deferred to the driver's lean, and the lean is A, for three reasons:
+
+- **A keeps a clamp; B weakens one.** the bar in ci is a behavior main kept on purpose, and two repo tests assert it. B would edit those tests to match the template, with no proof named that the bar is wrong (`rule.forbid.test-edit-without-named-proof`)
+- **the practice's case for the skip is weak.** its fulcrum F10 rests at 60% with no verdict, and its vision says ci is skipped "as before", which is false for this repo. its own aha ("a test that passes on the wrong credentials is worse than a test that fails") argues for the bar
+- **the revert is loud, not silent.** if the next upgrade lands before the reseed, the two ci clamps go red on the env bar by name, so the regression cannot ship unseen
+
+the reseed (`dreams/v2026_12_03.reseed.upgrade-drops-ci-aws-auth-and-the-ci-metadata-bar.md`) is what makes A durable.
