@@ -33,5 +33,5 @@ the wisher may rule the paved path a blocker, and want B first.
 
 ## .verdict
 
-**ruled A** — director, 2026-11-14 12:5xZ. `forAsk` carries aws-delivered sns and kinesis events
+**ruled A** — director, 2026-11-14 [time]. `forAsk` carries aws-delivered sns and kinesis events
 for this wish; the `forSns` / `forKinesis` families stay dreamt (yield q12).

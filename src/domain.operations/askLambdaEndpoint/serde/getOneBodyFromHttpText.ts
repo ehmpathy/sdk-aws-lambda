@@ -1,4 +1,4 @@
-import { getParsedJson } from '../../lambdaEndpointWire/serde/getParsedJson';
+import { getParsedJson } from '@/src/domain.operations/lambdaEndpointWire/serde/getParsedJson';
 
 /**
  * .what = reads a response body's json out of its text, or null when it holds none

@@ -10,7 +10,9 @@
 .agent/.notes/
 .artifact
 .build
+.cache/
 .env
+.log/slowtest/
 .radio
 .serverless
 .temp

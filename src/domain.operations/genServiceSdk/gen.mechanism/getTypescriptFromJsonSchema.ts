@@ -1,8 +1,10 @@
 import type { DomainObjectPragmaRef, DomainObjectRefBy } from 'domain-objects';
 import { UnexpectedCodePathError } from 'helpful-errors';
-import type { JSONSchema } from 'zod/v4/core/json-schema';
+import type { JSONSchema as JSONSchemaOfZod } from 'zod/v4/core';
 
-import { getAllJsonSchemaNodes } from '../getAllJsonSchemaNodes';
+type JSONSchema = JSONSchemaOfZod.JSONSchema;
+
+import { getAllJsonSchemaNodes } from '@/src/domain.operations/genServiceSdk/getAllJsonSchemaNodes';
 
 /**
  * .what = compile a json-schema into a TypeScript type literal string

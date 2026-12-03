@@ -95,5 +95,5 @@ header-order defect received on the same branch.
 
 - `.behavior/v2026_08_03.feat-apigateway-wire-response/review/self/for.5.3.verification._.r3.has-all-tests-passed.md`
   — the full 7-run tally and the diagnosis, as recorded at the time
-- `.log/role=mechanic/skill=git.repo.test/what=acceptance/2026-08-13T18-48-07Z.stderr.log` — the raw
+- `.log/role=mechanic/skill=git.repo.test/what=acceptance/2026-08-13T[time].stderr.log` — the raw
   failure output

@@ -1,7 +1,8 @@
 import type { SNSEvent } from 'aws-lambda';
 import { type ZodType, z } from 'zod';
 
-import { setLambdaEventSchemaSource } from '../lambdaEndpointWire/frame/setLambdaEventSchemaSource';
+import { setLambdaEventSchemaSource } from '@/src/domain.operations/lambdaEndpointWire/frame/setLambdaEventSchemaSource';
+
 import {
   asLambdaEventPayloadSchema,
   DESERIALIZE_DEFAULT,

@@ -1,4 +1,4 @@
-import type { LambdaEventSchemaSource } from '../../../domain.objects/LambdaEventSchemaSource';
+import type { LambdaEventSchemaSource } from '@/src/domain.objects/LambdaEventSchemaSource';
 
 /**
  * .what = the mark an `asLambdaEventSchema.*` builder leaves on the schema it returns

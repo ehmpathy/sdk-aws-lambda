@@ -1,7 +1,8 @@
 import type { APIGatewayProxyEvent, APIGatewayProxyEventV2 } from 'aws-lambda';
 import { MalfunctionError } from 'helpful-errors';
 
-import type { ApiGatewayRequestEventOnwire } from '../../../domain.objects/ApiGatewayRequestEventOnwire';
+import type { ApiGatewayRequestEventOnwire } from '@/src/domain.objects/ApiGatewayRequestEventOnwire';
+
 import type { ApiGatewayRequestEventUnified } from './ApiGatewayRequestEventUnified';
 import { asHeaderKeysLowercased } from './asHeaderKeysLowercased';
 import { getIsV1ApiGatewayRequestEvent } from './getIsV1ApiGatewayRequestEvent';

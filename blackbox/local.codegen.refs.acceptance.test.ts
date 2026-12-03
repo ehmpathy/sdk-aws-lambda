@@ -1,20 +1,18 @@
-import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-
-import type { Context } from 'aws-lambda';
-
 import type { LambdaClient } from '@aws-sdk/client-lambda';
+import type { Context } from 'aws-lambda';
 import { DomainEntity, DomainLiteral } from 'domain-objects';
 import { genContextLogTrail } from 'sdk-logs';
 import { getError, given, then, useBeforeAll, when } from 'test-fns';
 import { z } from 'zod';
 
-import { createInProcessLambdaHarness } from '../src/__test_assets__/createInProcessLambdaHarness';
+import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { createInProcessLambdaHarness } from '../src/.test.assets/createInProcessLambdaHarness';
 import { LambdaDomainObjectRefUnbindableError } from '../src/domain.objects/LambdaDomainObjectRefUnbindableError';
+import { genServiceSdk } from '../src/domain.operations/genServiceSdk/genServiceSdk';
 // the FAMILY, off the public surface — a blackbox suite reads what a consumer reads
 import { genLambdaEndpoint } from '../src/index';
-import { genServiceSdk } from '../src/domain.operations/genServiceSdk/genServiceSdk';
 
 /**
  * .what = acceptance test for domain-object REFERENCE support: a SurfTrophy dobj
@@ -117,7 +115,7 @@ const asRefServiceSdk = (opts: { withPeers: boolean }): LambdaClient => {
         //   .the cause = `SurfTrophy`'s `sponsor` is a union (`.ref()` yields one), so tsc
         //                cannot unify `TOutput` from the `invoke` return and falls back to
         //                the schema's type. the peers unify, so the demand never fires
-        //   .the twin = `blackbox/__test_assets__/refTrophyHandlers.ts` declares the same
+        //   .the twin = `blackbox/.test.assets/refTrophyHandlers.ts` declares the same
         //               four endpoints and carries this same record
         //   ⚠️ .the family is NOT those two files — that claim sat here and was FALSE. a
         //      sweep of the subject (`grepsafe 'output: z\.object\(\{ \w+: \w+\.contract\(\)'`)
@@ -252,12 +250,15 @@ describe('codegen refs (local)', () => {
         expect(resources).toContain(`from 'domain-objects';`);
       });
 
-      then('the referenced dobjs are declared in full (so the refs bind)', () => {
-        const resources = scene.files['svcSurf.resources.ts'] ?? '';
-        expect(resources).toContain('export class SvcSurfSeaturtle');
-        expect(resources).toContain('export class SvcSurfSurfboard');
-        expect(resources).toContain('export class SvcSurfSponsor');
-      });
+      then(
+        'the referenced dobjs are declared in full (so the refs bind)',
+        () => {
+          const resources = scene.files['svcSurf.resources.ts'] ?? '';
+          expect(resources).toContain('export class SvcSurfSeaturtle');
+          expect(resources).toContain('export class SvcSurfSurfboard');
+          expect(resources).toContain('export class SvcSurfSponsor');
+        },
+      );
 
       then('the full resources file matches snapshot', () => {
         expect(scene.files['svcSurf.resources.ts']).toBeDefined();
@@ -266,32 +267,35 @@ describe('codegen refs (local)', () => {
     });
   });
 
-  given('[case2] a ref whose dobj is surfaced by NO endpoint (unbindable)', () => {
-    when('[t0] gen runs without the peer endpoints', () => {
-      // capture a plain summary (useBeforeAll stores enumerable own props only, so
-      // the Error prototype + .message are lost if the raw instance crosses blocks)
-      const caught = useBeforeAll(async () => {
-        const dir = await mkdtemp(join(tmpdir(), 'codegen-refs-unbound-'));
-        const error = await getError(
-          genInto({ dir, sdk: asRefServiceSdk({ withPeers: false }) }),
-        );
-        await rm(dir, { recursive: true, force: true });
-        return {
-          isExpectedType:
-            error instanceof LambdaDomainObjectRefUnbindableError,
-          message: error instanceof Error ? error.message : String(error),
-        };
-      });
+  given(
+    '[case2] a ref whose dobj is surfaced by NO endpoint (unbindable)',
+    () => {
+      when('[t0] gen runs without the peer endpoints', () => {
+        // capture a plain summary (useBeforeAll stores enumerable own props only, so
+        // the Error prototype + .message are lost if the raw instance crosses blocks)
+        const caught = useBeforeAll(async () => {
+          const dir = await mkdtemp(join(tmpdir(), 'codegen-refs-unbound-'));
+          const error = await getError(
+            genInto({ dir, sdk: asRefServiceSdk({ withPeers: false }) }),
+          );
+          await rm(dir, { recursive: true, force: true });
+          return {
+            isExpectedType:
+              error instanceof LambdaDomainObjectRefUnbindableError,
+            message: error instanceof Error ? error.message : String(error),
+          };
+        });
 
-      then('it throws LambdaDomainObjectRefUnbindableError', () => {
-        expect(caught.isExpectedType).toBe(true);
-      });
+        then('it throws LambdaDomainObjectRefUnbindableError', () => {
+          expect(caught.isExpectedType).toBe(true);
+        });
 
-      then('the message names the unbound refs', () => {
-        expect(caught.message).toContain('Seaturtle');
-        expect(caught.message).toContain('Surfboard');
-        expect(caught.message).toContain('Sponsor');
+        then('the message names the unbound refs', () => {
+          expect(caught.message).toContain('Seaturtle');
+          expect(caught.message).toContain('Surfboard');
+          expect(caught.message).toContain('Sponsor');
+        });
       });
-    });
-  });
+    },
+  );
 });

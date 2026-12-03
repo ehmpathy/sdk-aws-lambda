@@ -299,7 +299,7 @@ describe('setEventFrozen', () => {
    *        six sink calls below, one per position
    */
   given('[case8] a payload that holds a branded primitive', () => {
-    const at = isIsoTimeStamp.assure('2026-10-01T12:00:00.000Z');
+    const at = isIsoTimeStamp.assure(new Date('2026-10-01').toISOString());
 
     // sinks typed with the original shape, as a handler's downstream operation would be
     const sinkTop = (input: { at: IsoTimeStamp }): IsoTimeStamp => input.at;
@@ -393,7 +393,9 @@ describe('setEventFrozen', () => {
         const frozen = setEventFrozen({
           event: { page: { lastMessageAt: at } },
         });
-        const later = isIsoTimeStamp.assure('2026-10-02T12:00:00.000Z');
+        const later = isIsoTimeStamp.assure(
+          new Date('2026-10-02').toISOString(),
+        );
 
         const rebuilt = {
           ...frozen,
@@ -435,7 +437,9 @@ describe('setEventFrozen', () => {
       then(
         'the write is refused, the rebuild and both forwards compile',
         () => {
-          const later = isIsoTimeStamp.assure('2026-10-02T12:00:00.000Z');
+          const later = isIsoTimeStamp.assure(
+            new Date('2026-10-02').toISOString(),
+          );
           const getThreads = (input: {
             page: { since: IsoTimeStamp; until: IsoTimeStamp };
           }): IsoTimeStamp => input.page.until;
@@ -560,7 +564,7 @@ describe('setEventFrozen', () => {
     when('[t0] a mutator method is called on the frozen value', () => {
       then('a Date: it compiles, and the write is refused', () => {
         const frozen = setEventFrozen({
-          event: { sentAt: new Date('2026-06-15T12:00:00.000Z') },
+          event: { sentAt: new Date('2026-06-15') },
         });
 
         // `FrozenDeep<Date>` keeps the methods, so the runtime is the guard here
@@ -697,7 +701,7 @@ describe('setEventFrozen', () => {
     when('[t3] the handler rebuilds the Date before it changes it', () => {
       then('the copy changes, and the frozen original is untouched', () => {
         const frozen = setEventFrozen({
-          event: { sentAt: new Date('2026-06-15T12:00:00.000Z') },
+          event: { sentAt: new Date('2026-06-15') },
         });
 
         const sentAt = new Date(frozen.sentAt);
@@ -720,7 +724,7 @@ describe('setEventFrozen', () => {
         () => {
           const frozen = setEventFrozen({
             event: {
-              sentAt: new Date('2026-06-15T12:00:00.000Z'),
+              sentAt: new Date('2026-06-15'),
               pattern: /a/,
             },
           });
@@ -729,7 +733,7 @@ describe('setEventFrozen', () => {
             input.pattern.test('a');
 
           expect(sinkDate({ at: frozen.sentAt })).toEqual(
-            Date.parse('2026-06-15T12:00:00.000Z'),
+            Date.parse('2026-06-15'),
           );
           expect(sinkRegExp({ pattern: frozen.pattern })).toEqual(true);
         },

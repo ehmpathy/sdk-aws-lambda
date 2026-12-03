@@ -13,16 +13,16 @@ import { getError, given, then, useBeforeAll, useThen, when } from 'test-fns';
 import { omit } from 'type-fns';
 import { z } from 'zod';
 
+import { genApiGatewayProxyHarness } from '../src/.test.assets/genApiGatewayProxyHarness';
+import { getOneHttpResponse } from '../src/.test.assets/getOneHttpResponse';
 import {
-  asTrailExidHeaders,
   asApiGatewayResponseSchema,
   askLambdaEndpoint,
+  asTrailExidHeaders,
   genLambdaEndpoint,
   LambdaEndpointRefusedError,
 } from '../src/index';
-import { genApiGatewayProxyHarness } from '../src/__test_assets__/genApiGatewayProxyHarness';
-import { getOneHttpResponse } from '../src/__test_assets__/getOneHttpResponse';
-import { asLogLineMasked } from './__test_assets__/asLogLineMasked';
+import { asLogLineMasked } from './.test.assets/asLogLineMasked';
 
 type Seen = { exid: string | null };
 
@@ -93,9 +93,12 @@ describe('askLambdaEndpoint.viaApiGateway', () => {
         expect(response.headers['content-type']).toContain('application/json');
       });
 
-      then('the endpoint trail carries the caller exid, so the logs join up', () => {
-        expect(seen.at(-1)).toEqual({ exid: 'exid:ord-7' });
-      });
+      then(
+        'the endpoint trail carries the caller exid, so the logs join up',
+        () => {
+          expect(seen.at(-1)).toEqual({ exid: 'exid:ord-7' });
+        },
+      );
 
       // the whole contract a reviewer reads. the volatile headers are denied by name, and every
       // other key the answer holds is pinned, so a header nobody named still shows in the diff
@@ -159,24 +162,29 @@ describe('askLambdaEndpoint.viaApiGateway', () => {
     });
 
     when('[t2] the handler throws', () => {
-      then('it throws a MalfunctionError that carries the correlationId', async () => {
-        const error = await getError(
-          askLambdaEndpoint.viaApiGateway(
-            {
-              url: `${harness.url}/notifications`,
-              method: 'POST',
-              body: { to: 'fatal@example.com' },
-            },
-            genContext({ exid: 'exid:ord-7' }),
-          ),
-        );
-        expect(error).toBeInstanceOf(MalfunctionError);
-        expect(error instanceof MalfunctionError ? error.metadata : null).toMatchObject({
-          status: 500,
-          correlationId: 'exid:ord-7',
-        });
-        expect(asErrorSnapshot(error)).toMatchSnapshot();
-      });
+      then(
+        'it throws a MalfunctionError that carries the correlationId',
+        async () => {
+          const error = await getError(
+            askLambdaEndpoint.viaApiGateway(
+              {
+                url: `${harness.url}/notifications`,
+                method: 'POST',
+                body: { to: 'fatal@example.com' },
+              },
+              genContext({ exid: 'exid:ord-7' }),
+            ),
+          );
+          expect(error).toBeInstanceOf(MalfunctionError);
+          expect(
+            error instanceof MalfunctionError ? error.metadata : null,
+          ).toMatchObject({
+            status: 500,
+            correlationId: 'exid:ord-7',
+          });
+          expect(asErrorSnapshot(error)).toMatchSnapshot();
+        },
+      );
     });
 
     when('[t3] a caller header tries to override the opt-in', () => {
@@ -195,54 +203,66 @@ describe('askLambdaEndpoint.viaApiGateway', () => {
     });
 
     when('[t3b] a caller header of the same name in another case', () => {
-      then('the trail header still wins, and the exid is the only one', async () => {
-        await askLambdaEndpoint.viaApiGateway(
-          {
-            url: `${harness.url}/notifications`,
-            method: 'POST',
-            headers: { 'X-Trail-Exid': 'exid:imposter' },
-            body: { to: 'kai@example.com' },
-          },
-          genContext({ exid: 'exid:ord-7' }),
-        );
-        expect(seen.at(-1)).toEqual({ exid: 'exid:ord-7' });
-      });
+      then(
+        'the trail header still wins, and the exid is the only one',
+        async () => {
+          await askLambdaEndpoint.viaApiGateway(
+            {
+              url: `${harness.url}/notifications`,
+              method: 'POST',
+              headers: { 'X-Trail-Exid': 'exid:imposter' },
+              body: { to: 'kai@example.com' },
+            },
+            genContext({ exid: 'exid:ord-7' }),
+          );
+          expect(seen.at(-1)).toEqual({ exid: 'exid:ord-7' });
+        },
+      );
     });
 
     when('[t3c] a body is given and no method', () => {
-      then('the request is a POST, so the endpoint answers its payload', async () => {
-        const response = await askLambdaEndpoint.viaApiGateway<{
-          sentTo: string;
-        }>(
-          {
-            url: `${harness.url}/notifications`,
-            body: { to: 'kai@example.com' },
-          },
-          genContext({ exid: 'exid:ord-7' }),
-        );
-        expect(response.body).toEqual({ sentTo: 'kai@example.com' });
-      });
-    });
-
-    when('[t4] another http client spreads asTrailExidHeaders into its request', () => {
-      const answered = useThen('it resolves', async () =>
-        getOneHttpResponse({
-          url: `${harness.url}/notifications`,
-          method: 'POST',
-          headers: {
-            'content-type': 'application/json',
-            ...asTrailExidHeaders({ trail: { exid: 'exid:from-fetch' } }),
-          },
-          body: JSON.stringify({ to: 'not-an-email' }),
-        }),
+      then(
+        'the request is a POST, so the endpoint answers its payload',
+        async () => {
+          const response = await askLambdaEndpoint.viaApiGateway<{
+            sentTo: string;
+          }>(
+            {
+              url: `${harness.url}/notifications`,
+              body: { to: 'kai@example.com' },
+            },
+            genContext({ exid: 'exid:ord-7' }),
+          );
+          expect(response.body).toEqual({ sentTo: 'kai@example.com' });
+        },
       );
-
-      then('the opt-in is the header, not the client: the 400 is the nested envelope', () => {
-        expect(answered.status).toEqual(400);
-        const body = JSON.parse(answered.text);
-        expect(body.error.class).toEqual('ConstraintError');
-      });
     });
+
+    when(
+      '[t4] another http client spreads asTrailExidHeaders into its request',
+      () => {
+        const answered = useThen('it resolves', async () =>
+          getOneHttpResponse({
+            url: `${harness.url}/notifications`,
+            method: 'POST',
+            headers: {
+              'content-type': 'application/json',
+              ...asTrailExidHeaders({ trail: { exid: 'exid:from-fetch' } }),
+            },
+            body: JSON.stringify({ to: 'not-an-email' }),
+          }),
+        );
+
+        then(
+          'the opt-in is the header, not the client: the 400 is the nested envelope',
+          () => {
+            expect(answered.status).toEqual(400);
+            const body = JSON.parse(answered.text);
+            expect(body.error.class).toEqual('ConstraintError');
+          },
+        );
+      },
+    );
 
     when('[t5] a client sends no opt-in, as a browser does', () => {
       const answered = useThen('it resolves', async () =>
@@ -269,201 +289,243 @@ describe('askLambdaEndpoint.viaApiGateway', () => {
    * .why = each half is clamped alone elsewhere; this proves the ask road's thrown class reaches the
    *        consumer's chain and becomes the answer its caller gets (sdk-aws-lambda#77)
    */
-  given('[case3] a consumer endpoint whose peer refuses the request it composed', () => {
-    const peer = useBeforeAll(async () =>
-      genApiGatewayProxyHarness({
-        handler: genLambdaEndpoint.forApiGateway({
-          schema: {
-            input: z.object({ payload: z.object({ to: z.string().email() }) }),
-            output: asApiGatewayResponseSchema({
-              payload: z.object({ sentTo: z.string() }),
+  given(
+    '[case3] a consumer endpoint whose peer refuses the request it composed',
+    () => {
+      const peer = useBeforeAll(async () =>
+        genApiGatewayProxyHarness({
+          handler: genLambdaEndpoint.forApiGateway({
+            schema: {
+              input: z.object({
+                payload: z.object({ to: z.string().email() }),
+              }),
+              output: asApiGatewayResponseSchema({
+                payload: z.object({ sentTo: z.string() }),
+              }),
+            },
+            invoke: async ({ payload }) => ({
+              payload: { sentTo: payload.to },
             }),
-          },
-          invoke: async ({ payload }) => ({ payload: { sentTo: payload.to } }),
+          }),
         }),
-      }),
-    );
-    afterAll(async () => peer.close());
+      );
+      afterAll(async () => peer.close());
 
-    /**
-     * .what = a consumer that composes a bad request to the peer, under the opt it is given
-     * .why = the consumer's own caller sent a valid body; the consumer built the bad one
-     */
-    const genConsumer = (input: { refusal: { as: 'ConstraintError' | 'LambdaEndpointRefusedError' } }) =>
-      genApiGatewayProxyHarness({
-        handler: genLambdaEndpoint.forApiGateway({
-          schema: {
-            input: z.object({ payload: z.object({ user: z.string() }) }),
-            output: asApiGatewayResponseSchema({
-              payload: z.object({ sentTo: z.string() }),
-            }),
-          },
-          invoke: async (_, { log }) => {
-            const answered = await askLambdaEndpoint.viaApiGateway<{ sentTo: string }>(
-              {
-                url: `${peer.url}/notifications`,
-                method: 'POST',
-                body: { to: 'not-an-email' },
-                refusal: input.refusal,
-              },
-              { log },
-            );
-            return { payload: { sentTo: answered.body?.sentTo ?? '' } };
-          },
-        }),
-      });
-
-    /**
-     * .what = an http caller asks the consumer, with the consumer's `handler.output` line kept
-     * .why = on-call filters by that line's level; the spy only observes, and calls through
-     */
-    const askConsumer = async (input: { url: string }) => {
-      const spy = jest.spyOn(console, 'warn');
-      try {
-        const response = await getOneHttpResponse({
-          url: `${input.url}/notify`,
-          method: 'POST',
-          headers: {
-            'content-type': 'application/json',
-            ...asTrailExidHeaders({ trail: { exid: 'exid:browser-1' } }),
-          },
-          body: JSON.stringify({ user: 'kai' }),
+      /**
+       * .what = a consumer that composes a bad request to the peer, under the opt it is given
+       * .why = the consumer's own caller sent a valid body; the consumer built the bad one
+       */
+      const genConsumer = (input: {
+        refusal: { as: 'ConstraintError' | 'LambdaEndpointRefusedError' };
+      }) =>
+        genApiGatewayProxyHarness({
+          handler: genLambdaEndpoint.forApiGateway({
+            schema: {
+              input: z.object({ payload: z.object({ user: z.string() }) }),
+              output: asApiGatewayResponseSchema({
+                payload: z.object({ sentTo: z.string() }),
+              }),
+            },
+            invoke: async (_, { log }) => {
+              const answered = await askLambdaEndpoint.viaApiGateway<{
+                sentTo: string;
+              }>(
+                {
+                  url: `${peer.url}/notifications`,
+                  method: 'POST',
+                  body: { to: 'not-an-email' },
+                  refusal: input.refusal,
+                },
+                { log },
+              );
+              return { payload: { sentTo: answered.body?.sentTo ?? '' } };
+            },
+          }),
         });
-        // the peer runs in this process too: its line comes first, the consumer's last.
-        // each line is kept whole, save its volatile fields, so the snapshot sees every key
-        const asLinesOf = (inputLines: {
-          message: string;
-        }): Record<string, unknown>[] =>
-          spy.mock.calls
-            .map((args) => args[0])
-            .filter(
-              (line): line is Record<string, unknown> =>
-                typeof line === 'object' &&
-                line !== null &&
-                (line as { message?: unknown }).message === inputLines.message,
-            )
-            .map((line) => asLogLineMasked({ line }));
-        return {
-          status: response.status,
-          text: asPortMasked(response.text),
-          outputs: asLinesOf({ message: 'handler.output' }),
-          errors: asLinesOf({ message: 'handler.error' }),
-        };
-      } finally {
-        spy.mockRestore();
-      }
-    };
 
-    when('[t0] the consumer takes the default opt', () => {
-      const consumer = useBeforeAll(async () =>
-        genConsumer({ refusal: { as: 'LambdaEndpointRefusedError' } }),
-      );
-      afterAll(async () => consumer.close());
+      /**
+       * .what = an http caller asks the consumer, with the consumer's `handler.output` line kept
+       * .why = on-call filters by that line's level; the spy only observes, and calls through
+       */
+      const askConsumer = async (input: { url: string }) => {
+        const spy = jest.spyOn(console, 'warn');
+        try {
+          const response = await getOneHttpResponse({
+            url: `${input.url}/notify`,
+            method: 'POST',
+            headers: {
+              'content-type': 'application/json',
+              ...asTrailExidHeaders({ trail: { exid: 'exid:browser-1' } }),
+            },
+            body: JSON.stringify({ user: 'kai' }),
+          });
+          // the peer runs in this process too: its line comes first, the consumer's last.
+          // each line is kept whole, save its volatile fields, so the snapshot sees every key
+          const asLinesOf = (inputLines: {
+            message: string;
+          }): Record<string, unknown>[] =>
+            spy.mock.calls
+              .map((args) => args[0])
+              .filter(
+                (line): line is Record<string, unknown> =>
+                  typeof line === 'object' &&
+                  line !== null &&
+                  (line as { message?: unknown }).message ===
+                    inputLines.message,
+              )
+              .map((line) => asLogLineMasked({ line }));
+          return {
+            status: response.status,
+            text: asPortMasked(response.text),
+            outputs: asLinesOf({ message: 'handler.output' }),
+            errors: asLinesOf({ message: 'handler.error' }),
+          };
+        } finally {
+          spy.mockRestore();
+        }
+      };
 
-      const answered = useThen('the http caller gets an answer', async () =>
-        askConsumer({ url: consumer.url }),
-      );
-
-      then('the http caller gets a 500, never a 400 it cannot fix', () => {
-        expect(answered.status).toEqual(500);
-      });
-
-      then('the body holds no peer message, only a correlation id', () => {
-        expect(answered.text).not.toContain('payload.to');
-        expect(answered.text).toContain('correlationId');
-      });
-
-      then('the consumer logs handler.output at error, with the peer, its reason, and the opt-in', () => {
-        // the consumer's own line is the last; the peer's comes first
-        const [, outputOfConsumer] = answered.outputs;
-        const errorMessage = String(
-          (outputOfConsumer?.metadata as { errorMessage?: unknown } | undefined)
-            ?.errorMessage,
+      when('[t0] the consumer takes the default opt', () => {
+        const consumer = useBeforeAll(async () =>
+          genConsumer({ refusal: { as: 'LambdaEndpointRefusedError' } }),
         );
-        expect(answered.outputs.map((line) => line.level)).toEqual([
-          'warn',
-          'error',
-        ]);
-        expect(errorMessage).toContain('refused the request');
-        expect(errorMessage).toContain('payload.to');
-        expect(errorMessage).toContain("refusal: { as: 'ConstraintError' }");
-      });
+        afterAll(async () => consumer.close());
 
-      then('the consumer logs one handler.error at error, since the refusal is its own fault', () => {
-        expect(answered.errors.map((line) => line.level)).toEqual(['error']);
-        const errorMessage = String(
-          (answered.errors[0]?.metadata as { errorMessage?: unknown } | undefined)
-            ?.errorMessage,
+        const answered = useThen('the http caller gets an answer', async () =>
+          askConsumer({ url: consumer.url }),
         );
-        expect(errorMessage).toContain('refused the request');
+
+        then('the http caller gets a 500, never a 400 it cannot fix', () => {
+          expect(answered.status).toEqual(500);
+        });
+
+        then('the body holds no peer message, only a correlation id', () => {
+          expect(answered.text).not.toContain('payload.to');
+          expect(answered.text).toContain('correlationId');
+        });
+
+        then(
+          'the consumer logs handler.output at error, with the peer, its reason, and the opt-in',
+          () => {
+            // the consumer's own line is the last; the peer's comes first
+            const [, outputOfConsumer] = answered.outputs;
+            const errorMessage = String(
+              (
+                outputOfConsumer?.metadata as
+                  | { errorMessage?: unknown }
+                  | undefined
+              )?.errorMessage,
+            );
+            expect(answered.outputs.map((line) => line.level)).toEqual([
+              'warn',
+              'error',
+            ]);
+            expect(errorMessage).toContain('refused the request');
+            expect(errorMessage).toContain('payload.to');
+            expect(errorMessage).toContain(
+              "refusal: { as: 'ConstraintError' }",
+            );
+          },
+        );
+
+        then(
+          'the consumer logs one handler.error at error, since the refusal is its own fault',
+          () => {
+            expect(answered.errors.map((line) => line.level)).toEqual([
+              'error',
+            ]);
+            const errorMessage = String(
+              (
+                answered.errors[0]?.metadata as
+                  | { errorMessage?: unknown }
+                  | undefined
+              )?.errorMessage,
+            );
+            expect(errorMessage).toContain('refused the request');
+          },
+        );
+
+        then('the whole answer and every line match snapshot', () => {
+          expect(answered).toMatchSnapshot();
+        });
       });
 
-      then('the whole answer and every line match snapshot', () => {
-        expect(answered).toMatchSnapshot();
+      when('[t1] the consumer opts into pass-through', () => {
+        const consumer = useBeforeAll(async () =>
+          genConsumer({ refusal: { as: 'ConstraintError' } }),
+        );
+        afterAll(async () => consumer.close());
+
+        const answered = useThen('the http caller gets an answer', async () =>
+          askConsumer({ url: consumer.url }),
+        );
+
+        then(
+          'the http caller gets the peer refusal as a 400, as before',
+          () => {
+            expect(answered.status).toEqual(400);
+            expect(answered.text).toContain('payload.to');
+          },
+        );
+
+        then(
+          'the consumer logs handler.output at warn, after the peer line',
+          () => {
+            expect(answered.outputs.map((line) => line.level)).toEqual([
+              'warn',
+              'warn',
+            ]);
+          },
+        );
+
+        then(
+          'no handler.error is written, since a caller fault is no server fault',
+          () => {
+            expect(answered.errors).toEqual([]);
+          },
+        );
+
+        then('the whole answer and every line match snapshot', () => {
+          expect(answered).toMatchSnapshot();
+        });
       });
-    });
-
-    when('[t1] the consumer opts into pass-through', () => {
-      const consumer = useBeforeAll(async () =>
-        genConsumer({ refusal: { as: 'ConstraintError' } }),
-      );
-      afterAll(async () => consumer.close());
-
-      const answered = useThen('the http caller gets an answer', async () =>
-        askConsumer({ url: consumer.url }),
-      );
-
-      then('the http caller gets the peer refusal as a 400, as before', () => {
-        expect(answered.status).toEqual(400);
-        expect(answered.text).toContain('payload.to');
-      });
-
-      then('the consumer logs handler.output at warn, after the peer line', () => {
-        expect(answered.outputs.map((line) => line.level)).toEqual([
-          'warn',
-          'warn',
-        ]);
-      });
-
-      then('no handler.error is written, since a caller fault is no server fault', () => {
-        expect(answered.errors).toEqual([]);
-      });
-
-      then('the whole answer and every line match snapshot', () => {
-        expect(answered).toMatchSnapshot();
-      });
-    });
-  });
+    },
+  );
 
   given('[case2] an endpoint that is not reachable', () => {
     when('[t0] the server behind the url has closed', () => {
-      then('it throws a MalfunctionError that names the url, method, and exid', async () => {
-        const harness = await genApiGatewayProxyHarness({
-          handler: genLambdaEndpoint.forApiGateway({
-            schema: {
-              input: z.object({ payload: z.object({}) }),
-              output: asApiGatewayResponseSchema({ payload: z.object({}) }),
-            },
-            invoke: async () => ({ payload: {} }),
-          }),
-        });
-        await harness.close();
+      then(
+        'it throws a MalfunctionError that names the url, method, and exid',
+        async () => {
+          const harness = await genApiGatewayProxyHarness({
+            handler: genLambdaEndpoint.forApiGateway({
+              schema: {
+                input: z.object({ payload: z.object({}) }),
+                output: asApiGatewayResponseSchema({ payload: z.object({}) }),
+              },
+              invoke: async () => ({ payload: {} }),
+            }),
+          });
+          await harness.close();
 
-        const error = await getError(
-          askLambdaEndpoint.viaApiGateway(
-            { url: `${harness.url}/notifications`, method: 'POST', body: {} },
-            genContext({ exid: 'exid:ord-7' }),
-          ),
-        );
+          const error = await getError(
+            askLambdaEndpoint.viaApiGateway(
+              { url: `${harness.url}/notifications`, method: 'POST', body: {} },
+              genContext({ exid: 'exid:ord-7' }),
+            ),
+          );
 
-        // fetch alone throws a bare `TypeError: fetch failed`, which names no url and no exid
-        expect(error).toBeInstanceOf(MalfunctionError);
-        expect(error instanceof MalfunctionError ? error.metadata : null).toMatchObject({
-          url: `${harness.url}/notifications`,
-          method: 'POST',
-          exid: 'exid:ord-7',
-        });
-      });
+          // fetch alone throws a bare `TypeError: fetch failed`, which names no url and no exid
+          expect(error).toBeInstanceOf(MalfunctionError);
+          expect(
+            error instanceof MalfunctionError ? error.metadata : null,
+          ).toMatchObject({
+            url: `${harness.url}/notifications`,
+            method: 'POST',
+            exid: 'exid:ord-7',
+          });
+        },
+      );
     });
   });
 });

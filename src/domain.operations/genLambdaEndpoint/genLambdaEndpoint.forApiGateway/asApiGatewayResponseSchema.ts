@@ -1,6 +1,6 @@
 import { type ZodSchema, z } from 'zod';
 
-import type { ApiGatewayResponse } from '../../../domain.objects/ApiGatewayResponse';
+import type { ApiGatewayResponse } from '@/src/domain.objects/ApiGatewayResponse';
 
 /**
  * .what = lifts a payload schema into the response-envelope schema

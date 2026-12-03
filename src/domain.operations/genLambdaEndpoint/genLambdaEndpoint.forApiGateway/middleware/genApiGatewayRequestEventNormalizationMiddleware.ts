@@ -1,10 +1,10 @@
 import type middy from '@middy/core';
 import { ConstraintError } from 'helpful-errors';
 
-import type { ApiGatewayRequestEventOnwire } from '../../../../domain.objects/ApiGatewayRequestEventOnwire';
-import { TRAIL_EXID_HEADER } from '../../../../domain.objects/TrailExidHeader';
-import { getIsWrappedPayload } from '../../../lambdaEndpointWire/frame/getIsWrappedPayload';
-import { asApiGatewayRequestEventUnified } from '../asApiGatewayRequestEventUnified';
+import type { ApiGatewayRequestEventOnwire } from '@/src/domain.objects/ApiGatewayRequestEventOnwire';
+import { TRAIL_EXID_HEADER } from '@/src/domain.objects/TrailExidHeader';
+import { asApiGatewayRequestEventUnified } from '@/src/domain.operations/genLambdaEndpoint/genLambdaEndpoint.forApiGateway/asApiGatewayRequestEventUnified';
+import { getIsWrappedPayload } from '@/src/domain.operations/lambdaEndpointWire/frame/getIsWrappedPayload';
 
 /**
  * .what = replaces the event with the v1/v2-reconciled shape

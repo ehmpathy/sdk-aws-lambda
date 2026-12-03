@@ -5,9 +5,10 @@ import {
   type LambdaEndpointRefusal,
   REFUSAL_DEFAULT,
   REFUSAL_PASSTHROUGH,
-} from '../../../domain.objects/LambdaEndpointRefusal';
-import { LambdaEndpointRefusedError } from '../../../domain.objects/LambdaEndpointRefusedError';
-import { getIsConstraintError } from '../../genLambdaEndpoint/middleware/getIsConstraintError';
+} from '@/src/domain.objects/LambdaEndpointRefusal';
+import { LambdaEndpointRefusedError } from '@/src/domain.objects/LambdaEndpointRefusedError';
+import { getIsConstraintError } from '@/src/domain.operations/genLambdaEndpoint/middleware/getIsConstraintError';
+
 import { asErrorFromHttpResponse } from './asErrorFromHttpResponse';
 
 const URL = 'https://api.example.com/notifications';

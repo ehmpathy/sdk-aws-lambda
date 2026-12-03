@@ -3,7 +3,8 @@ import type { KinesisStreamEvent, KinesisStreamRecord } from 'aws-lambda';
 import {
   AWS_ACCOUNT_SYNTHETIC,
   AWS_REGION_SYNTHETIC,
-} from '../../domain.objects/AwsIdentitySynthetic';
+} from '@/src/domain.objects/AwsIdentitySynthetic';
+
 import { AWS_EVENT_AT_EPOCH_S } from './asLambdaEvent.constants';
 
 /**

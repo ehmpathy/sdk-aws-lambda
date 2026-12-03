@@ -2,7 +2,8 @@ import type { KinesisStreamEvent, SNSEvent, SQSEvent } from 'aws-lambda';
 import { given, then, when } from 'test-fns';
 import { z } from 'zod';
 
-import { asLambdaEvent } from '../asLambdaEvent/asLambdaEvent';
+import { asLambdaEvent } from '@/src/domain.operations/asLambdaEvent/asLambdaEvent';
+
 import { asLambdaEventSchema } from './asLambdaEventSchema';
 
 /**
@@ -20,7 +21,7 @@ const SAMPLE_SNS_EVENT_FROM_AWS_DOCS = {
       EventSource: 'aws:sns',
       Sns: {
         SignatureVersion: '1',
-        Timestamp: '2019-01-02T12:45:07.000Z',
+        Timestamp: new Date('2019-01-02').toISOString(),
         Signature:
           'tcc6faL2yUC6dgZdmrwh1Y4cGa/ebXEkAi6RibDsvpi+tE/1+82j...65r==',
         SigningCertURL:
@@ -321,7 +322,10 @@ describe('asLambdaEventSchema', () => {
       const event = asLambdaEvent.fromKinesis({ records: ['a'] });
       const eventWider = {
         ...event,
-        window: { start: '2026-11-14T00:00:00Z', end: '2026-11-14T00:01:00Z' },
+        window: {
+          start: new Date('2026-11-14').toISOString(),
+          end: new Date('2026-11-15').toISOString(),
+        },
         state: {},
         Records: [{ ...event.Records[0]!, fresh: 1 }],
       };

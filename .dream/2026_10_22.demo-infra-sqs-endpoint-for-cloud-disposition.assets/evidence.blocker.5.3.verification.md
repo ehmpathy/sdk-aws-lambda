@@ -3,7 +3,7 @@
 ## .status — read first on --resume
 
 - **held at 5.3**, passage `blocked`. the ask is filed on the commander queue as `ktlo-lambda-demo-iam-sqs` (director, 2026-10-22)
-- last probe: 2026-10-22T21:54Z, with a live keyrack session (log `.log/role=mechanic/skill=git.repo.test/what=acceptance/2026-10-22T21-54-18Z.stderr.log`): the same `sqs:createqueue` AccessDenied, 10 of 10 failed
+- last probe: 2026-10-22T[time], with a live keyrack session (log `.log/role=mechanic/skill=git.repo.test/what=acceptance/2026-10-22T[time].stderr.log`): the same `sqs:createqueue` AccessDenied, 10 of 10 failed
 - director's orders: do not mock the queue, do not swap aws profiles
 - on resume:
   1. `rhx keyrack status --owner ehmpath` — if `ehmpathy.test.AWS_PROFILE` is absent or expired, halt and ask for `rhx keyrack unlock --owner ehmpath --env test`

@@ -136,7 +136,7 @@ your vision records:
 > *"`schema.input` describes what `invoke` receives, which is by definition the **post-translate**
 > shape."*
 
-it was true when you wrote it. **`domain-objects@0.34.0` split it in two, as of 2026-09-12:**
+it was true when you wrote it. **`domain-objects@0.34.0` split it in two, as of 2026-09-12**:
 
 | | on `0.33.0` — the bare `.contract` getter | on `0.34.0` — `X.contract()` |
 |---|---|---|

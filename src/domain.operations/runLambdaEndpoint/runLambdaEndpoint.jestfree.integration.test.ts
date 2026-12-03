@@ -1,12 +1,13 @@
 import { given, then, when } from 'test-fns';
 
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import {
   asCodeWithoutComments,
   getAllReachableSources,
-} from '../../__test_assets__/getAllReachableSources';
-import { getIsJestReach } from '../../__test_assets__/getIsJestReach';
+} from '@/src/.test.assets/getAllReachableSources';
+import { getIsJestReach } from '@/src/.test.assets/getIsJestReach';
+
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 
 describe('[case6] the shipped module graph is jest-free', () => {
   const ROOT = join(__dirname, '../../..');
@@ -87,16 +88,16 @@ describe('[case6] the shipped module graph is jest-free', () => {
           // excluded from the build (tsconfig.build.json) and is not reachable
           // from the barrel, which is why it may use jest.
           const text = readFileSync(
-            join(ROOT, 'src/__test_assets__/createTestContext.ts'),
+            join(ROOT, 'src/.test.assets/createTestContext.ts'),
             'utf8',
           );
           expect(/\bjest\s*\./.test(text)).toEqual(true);
 
           // and it is NOT in the shipped graph
           const shipped = getAllReachableSources({ from: entrypoints[0]! });
-          expect(
-            shipped.some((path) => path.includes('__test_assets__')),
-          ).toEqual(false);
+          expect(shipped.some((path) => path.includes('.test.assets'))).toEqual(
+            false,
+          );
         },
       );
     });

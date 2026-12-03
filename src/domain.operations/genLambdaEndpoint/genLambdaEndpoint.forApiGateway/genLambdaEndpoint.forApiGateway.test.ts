@@ -4,14 +4,15 @@ import { ConstraintError } from 'helpful-errors';
 import { given, then, useThen, when } from 'test-fns';
 import { z } from 'zod';
 
-import type { ApiGatewayOnwireVersion } from '../../../__test_assets__/asApiGatewayRequestEventOnwire';
-import { asApiGatewayRequestEventOnwire } from '../../../__test_assets__/asApiGatewayRequestEventOnwire';
-import { asParsedResponseBody } from '../../../__test_assets__/asParsedResponseBody';
-import { asResponseOnwireSnapshot } from '../../../__test_assets__/asResponseOnwireSnapshot';
-import type { ApiGatewayRequestEventOnwire } from '../../../domain.objects/ApiGatewayRequestEventOnwire';
-import type { LambdaEndpointRefusal } from '../../../domain.objects/LambdaEndpointRefusal';
-import { asErrorFromPeerRefusal } from '../../lambdaEndpointWire/error/asErrorFromPeerRefusal';
-import { forAsk } from '../genLambdaEndpoint.forAsk/genLambdaEndpoint.forAsk';
+import type { ApiGatewayOnwireVersion } from '@/src/.test.assets/asApiGatewayRequestEventOnwire';
+import { asApiGatewayRequestEventOnwire } from '@/src/.test.assets/asApiGatewayRequestEventOnwire';
+import { asParsedResponseBody } from '@/src/.test.assets/asParsedResponseBody';
+import { asResponseOnwireSnapshot } from '@/src/.test.assets/asResponseOnwireSnapshot';
+import type { ApiGatewayRequestEventOnwire } from '@/src/domain.objects/ApiGatewayRequestEventOnwire';
+import type { LambdaEndpointRefusal } from '@/src/domain.objects/LambdaEndpointRefusal';
+import { forAsk } from '@/src/domain.operations/genLambdaEndpoint/genLambdaEndpoint.forAsk/genLambdaEndpoint.forAsk';
+import { asErrorFromPeerRefusal } from '@/src/domain.operations/lambdaEndpointWire/error/asErrorFromPeerRefusal';
+
 import type {
   ApiGatewayHeadersMerged,
   ApiGatewayHeadersOnwire,

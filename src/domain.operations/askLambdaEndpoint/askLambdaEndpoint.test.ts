@@ -2,7 +2,8 @@ import { InvokeCommand, LambdaClient } from '@aws-sdk/client-lambda';
 import { genContextLogTrail } from 'sdk-logs';
 import { getError, given, then, when } from 'test-fns';
 
-import { delLambdaSdks } from '../../access/sdks/lambda/genLambdaSdk';
+import { delLambdaSdks } from '@/src/access/sdks/lambda/genLambdaSdk';
+
 import { askLambdaEndpoint } from './askLambdaEndpoint';
 
 /**

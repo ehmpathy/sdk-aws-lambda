@@ -1,4 +1,4 @@
-import type { LambdaEndpointRefusal } from '../../../domain.objects/LambdaEndpointRefusal';
+import type { LambdaEndpointRefusal } from '@/src/domain.objects/LambdaEndpointRefusal';
 
 /**
  * .what = the cache key of one ask, under the refusal opt it was asked with

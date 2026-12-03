@@ -1,8 +1,3 @@
-import { existsSync } from 'node:fs';
-import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-
 import type { LambdaClient } from '@aws-sdk/client-lambda';
 import { DomainEntity, DomainLiteral } from 'domain-objects';
 import { genContextLogTrail } from 'sdk-logs';
@@ -17,13 +12,17 @@ import {
 } from 'test-fns';
 import { z } from 'zod';
 
-import { createInProcessLambdaHarness } from '../src/__test_assets__/createInProcessLambdaHarness';
+import { existsSync } from 'node:fs';
+import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { createInProcessLambdaHarness } from '../src/.test.assets/createInProcessLambdaHarness';
 import { gen } from '../src/contract/cli/gen';
 import { LambdaDomainObjectNotCapturableError } from '../src/domain.objects/LambdaDomainObjectNotCapturableError';
 import { LambdaIntrospectionBlockedError } from '../src/domain.objects/LambdaIntrospectionBlockedError';
+import { genServiceSdk } from '../src/domain.operations/genServiceSdk/genServiceSdk';
 // the FAMILY, off the public surface — a blackbox suite reads what a consumer reads
 import { genLambdaEndpoint } from '../src/index';
-import { genServiceSdk } from '../src/domain.operations/genServiceSdk/genServiceSdk';
 
 /**
  * .what = an end-to-end journey through the mechanic's real workflow with the
@@ -117,7 +116,10 @@ const asSdk = (opts: { withExtraField: boolean }): LambdaClient => {
     //         is proven in deployed.codegen.acceptance.test.ts
     send: jest.fn().mockImplementation(async (command) => {
       if (command.constructor.name === 'ListFunctionsCommand')
-        return { Functions: [{ FunctionName: 'svc-jobs-prep-getJob' }], NextMarker: undefined };
+        return {
+          Functions: [{ FunctionName: 'svc-jobs-prep-getJob' }],
+          NextMarker: undefined,
+        };
       return mockSend(command);
     }),
   } as unknown as LambdaClient;
@@ -160,7 +162,10 @@ const asUncapturableSdk = (): LambdaClient => {
     //         runs the REAL handler whose schema-less pragma triggers uc.9
     send: jest.fn().mockImplementation(async (command) => {
       if (command.constructor.name === 'ListFunctionsCommand')
-        return { Functions: [{ FunctionName: 'svc-jobs-prep-getGhost' }], NextMarker: undefined };
+        return {
+          Functions: [{ FunctionName: 'svc-jobs-prep-getGhost' }],
+          NextMarker: undefined,
+        };
       return mockSend(command);
     }),
   } as unknown as LambdaClient;
@@ -190,10 +195,16 @@ const readDir = async (dir: string): Promise<Record<string, string>> => {
 describe('codegen.journey (local)', () => {
   given('[case1] a mechanic adopts svc-jobs, then evolves it', () => {
     const scene = useBeforeAll(async () => {
-      const dir = join(await mkdtemp(join(tmpdir(), 'codegen-journey-')), 'access', 'svcs');
+      const dir = join(
+        await mkdtemp(join(tmpdir(), 'codegen-journey-')),
+        'access',
+        'svcs',
+      );
       return { dir };
     });
-    afterAll(async () => rm(join(scene.dir, '..', '..'), { recursive: true, force: true }));
+    afterAll(async () =>
+      rm(join(scene.dir, '..', '..'), { recursive: true, force: true }),
+    );
 
     when('[t0] before gen — target dir absent', () => {
       then('the target dir does not exist', () => {
@@ -205,7 +216,11 @@ describe('codegen.journey (local)', () => {
     // equality against them WITHOUT a mutable holder (per rule.require.immutable-vars)
     const t1Files = useWhen('[t1] gen svc-jobs into access/svcs', () => {
       const files = useThen('3 files are created, dir auto-made', async () => {
-        await genInto({ dir: scene.dir, sdk: asSdk({ withExtraField: false }), access: 'prep' });
+        await genInto({
+          dir: scene.dir,
+          sdk: asSdk({ withExtraField: false }),
+          access: 'prep',
+        });
         return readDir(scene.dir);
       });
 
@@ -224,7 +239,11 @@ describe('codegen.journey (local)', () => {
     when('[t2] re-gen, upstream unchanged', () => {
       then('output is byte-identical to [t1]', async () => {
         const before = await readDir(scene.dir);
-        await genInto({ dir: scene.dir, sdk: asSdk({ withExtraField: false }), access: 'prep' });
+        await genInto({
+          dir: scene.dir,
+          sdk: asSdk({ withExtraField: false }),
+          access: 'prep',
+        });
         const after = await readDir(scene.dir);
         expect(after).toEqual(before);
       });
@@ -232,45 +251,69 @@ describe('codegen.journey (local)', () => {
 
     when('[t3] upstream adds a Job field, re-gen', () => {
       then('the resources diff shows the new field', async () => {
-        await genInto({ dir: scene.dir, sdk: asSdk({ withExtraField: true }), access: 'prep' });
+        await genInto({
+          dir: scene.dir,
+          sdk: asSdk({ withExtraField: true }),
+          access: 'prep',
+        });
         const files = await readDir(scene.dir);
         expect(files['svcJobs.resources.ts']).toContain('note');
-        expect(files['svcJobs.resources.ts']).toMatchSnapshot('t3-drift-resources');
+        expect(files['svcJobs.resources.ts']).toMatchSnapshot(
+          't3-drift-resources',
+        );
       });
     });
 
     when('[t4] a blocked scenario — gen with --env prod', () => {
-      then('it throws blocked and prior [t3] output is intact (recovery)', async () => {
-        const before = await readDir(scene.dir);
-        // the sdk value is irrelevant here: the prod access gate throws inside
-        // genServiceSdk BEFORE any sdk call, so no introspection happens
-        const error = await getError(
-          genInto({ dir: scene.dir, sdk: asSdk({ withExtraField: false }), access: 'prod' }),
-        );
-        expect(error).toBeInstanceOf(LambdaIntrospectionBlockedError);
-        expect(error.message).toMatchSnapshot('t4-blocked-message');
-        const after = await readDir(scene.dir);
-        expect(after).toEqual(before); // no files changed on disk
-      });
+      then(
+        'it throws blocked and prior [t3] output is intact (recovery)',
+        async () => {
+          const before = await readDir(scene.dir);
+          // the sdk value is irrelevant here: the prod access gate throws inside
+          // genServiceSdk BEFORE any sdk call, so no introspection happens
+          const error = await getError(
+            genInto({
+              dir: scene.dir,
+              sdk: asSdk({ withExtraField: false }),
+              access: 'prod',
+            }),
+          );
+          expect(error).toBeInstanceOf(LambdaIntrospectionBlockedError);
+          expect(error.message).toMatchSnapshot('t4-blocked-message');
+          const after = await readDir(scene.dir);
+          expect(after).toEqual(before); // no files changed on disk
+        },
+      );
     });
 
     when('[t5] a schema-less dobj is introduced upstream, re-gen', () => {
-      then('it throws uncapturable, names the dobj, and no partial write', async () => {
-        const before = await readDir(scene.dir);
-        const error = await getError(
-          genInto({ dir: scene.dir, sdk: asUncapturableSdk(), access: 'prep' }),
-        );
-        expect(error).toBeInstanceOf(LambdaDomainObjectNotCapturableError);
-        expect(error.message).toContain('Ghost');
-        expect(error.message).toMatchSnapshot('t5-uncapturable-message');
-        const after = await readDir(scene.dir);
-        expect(after).toEqual(before); // all-or-none held
-      });
+      then(
+        'it throws uncapturable, names the dobj, and no partial write',
+        async () => {
+          const before = await readDir(scene.dir);
+          const error = await getError(
+            genInto({
+              dir: scene.dir,
+              sdk: asUncapturableSdk(),
+              access: 'prep',
+            }),
+          );
+          expect(error).toBeInstanceOf(LambdaDomainObjectNotCapturableError);
+          expect(error.message).toContain('Ghost');
+          expect(error.message).toMatchSnapshot('t5-uncapturable-message');
+          const after = await readDir(scene.dir);
+          expect(after).toEqual(before); // all-or-none held
+        },
+      );
     });
 
     when('[t6] journey complete — revert upstream, final gen', () => {
       then('final state matches the [t1] output byte-for-byte', async () => {
-        await genInto({ dir: scene.dir, sdk: asSdk({ withExtraField: false }), access: 'prep' });
+        await genInto({
+          dir: scene.dir,
+          sdk: asSdk({ withExtraField: false }),
+          access: 'prep',
+        });
         const files = await readDir(scene.dir);
         // assert byte-equality against t1's captured output (via useWhen) — jest
         // enforces the roundtrip invariant. no snapshot here: it would byte-duplicate
@@ -284,18 +327,23 @@ describe('codegen.journey (local)', () => {
     // proves the SAME invariant holds through the `gen` CLI layer in-sequence — a
     // blocked cli run (exit 2) after the good [t6] state leaves that state intact.
     // (targeted: proves cli exit-code + sequential recovery without a full CLI journey)
-    when('[t7] a blocked CLI run — the cli layer preserves prior [t6] state', () => {
-      then('gen exits 2 and the [t6] output on disk is intact', async () => {
-        const before = await readDir(scene.dir);
-        const result = await gen(
-          { argv: ['--for', 'svc-jobs', '--into', scene.dir, '--env', 'prod'] },
-          { aws: { lambda: { sdk: asSdk({ withExtraField: false }) } } },
-        );
-        expect(result.exit).toEqual(2);
-        expect(result.message).not.toBeNull();
-        const after = await readDir(scene.dir);
-        expect(after).toEqual(before); // cli blocked run leaves multi-step state intact
-      });
-    });
+    when(
+      '[t7] a blocked CLI run — the cli layer preserves prior [t6] state',
+      () => {
+        then('gen exits 2 and the [t6] output on disk is intact', async () => {
+          const before = await readDir(scene.dir);
+          const result = await gen(
+            {
+              argv: ['--for', 'svc-jobs', '--into', scene.dir, '--env', 'prod'],
+            },
+            { aws: { lambda: { sdk: asSdk({ withExtraField: false }) } } },
+          );
+          expect(result.exit).toEqual(2);
+          expect(result.message).not.toBeNull();
+          const after = await readDir(scene.dir);
+          expect(after).toEqual(before); // cli blocked run leaves multi-step state intact
+        });
+      },
+    );
   });
 });

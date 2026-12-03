@@ -1,7 +1,8 @@
 import type {
   LambdaEndpointErrorResponseBodyAncient,
   LambdaEndpointErrorResponseBodyContemp,
-} from '../../../domain.objects/LambdaEndpointErrorResponseBody';
+} from '@/src/domain.objects/LambdaEndpointErrorResponseBody';
+
 import { getIsContempErrorTagged } from './getIsContempErrorTagged';
 
 /**

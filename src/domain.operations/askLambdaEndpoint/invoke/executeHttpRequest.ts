@@ -3,7 +3,7 @@ import { MalfunctionError } from 'helpful-errors';
 /**
  * .what = sends one http request with the runtime's global fetch, and names the request on a fault
  * .why = a network fault leaves fetch as a bare `TypeError: fetch failed`, which names no url, no
- *        method, and no trail exid. the reader at 3am needs all three
+ *        method, and no trail exid. the on-call reader needs all three
  *
  * .note = the peer of `executeLambdaInvocation`: the raw i/o boundary for the http road
  * .note = every fault is caught and re-thrown, never hidden. `cause` rides along where the fault is

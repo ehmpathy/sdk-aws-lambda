@@ -1,12 +1,14 @@
 import type { LambdaClient } from '@aws-sdk/client-lambda';
 
-import type { ContextAwsLambdaCaller } from '../../domain.objects/ContextAwsLambdaCaller';
-import type { LambdaEndpointSchema } from '../../domain.objects/LambdaEndpointSchema';
-import { LambdaIntrospectionBlockedError } from '../../domain.objects/LambdaIntrospectionBlockedError';
-import { LambdaServiceNotFoundError } from '../../domain.objects/LambdaServiceNotFoundError';
-import { asLambdaEndpoint } from '../asLambdaEndpoint/asLambdaEndpoint';
-import { getOneLambdaContract } from '../getOneLambdaContract/getOneLambdaContract';
-import { throwIfCredentialsError } from '../lambdaEndpointWire/error/throwIfCredentialsError';
+import { genLambdaSdk } from '@/src/access/sdks/lambda/genLambdaSdk';
+import type { ContextAwsLambdaCaller } from '@/src/domain.objects/ContextAwsLambdaCaller';
+import type { LambdaEndpointSchema } from '@/src/domain.objects/LambdaEndpointSchema';
+import { LambdaIntrospectionBlockedError } from '@/src/domain.objects/LambdaIntrospectionBlockedError';
+import { LambdaServiceNotFoundError } from '@/src/domain.objects/LambdaServiceNotFoundError';
+import { asLambdaEndpoint } from '@/src/domain.operations/asLambdaEndpoint/asLambdaEndpoint';
+import { getOneLambdaContract } from '@/src/domain.operations/getOneLambdaContract/getOneLambdaContract';
+import { throwIfCredentialsError } from '@/src/domain.operations/lambdaEndpointWire/error/throwIfCredentialsError';
+
 import { asContractRecord } from './lambdaContract/asContractRecord';
 import { getAllLambdaFunctionsByPrefix } from './lambdaFunction/getAllLambdaFunctionsByPrefix';
 
@@ -60,9 +62,7 @@ export const getAllLambdaContracts = async (
   // get or create LambdaClient (genLambdaSdk always returns valid client)
   const sdkLambda: LambdaClient =
     context.aws?.lambda?.sdk ??
-    (await import('../../access/sdks/lambda/genLambdaSdk').then((m) =>
-      m.genLambdaSdk({ env: { region: context.env.region } }),
-    ));
+    genLambdaSdk({ env: { region: context.env.region } });
 
   // discover endpoint slugs by prefix. a creds failure surfaces on this first aws
   // call — map it to a caller-must-fix LambdaCredentialsAbsentError (with an unlock

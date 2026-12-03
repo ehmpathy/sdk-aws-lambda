@@ -4,7 +4,7 @@ import {
   type LambdaEndpointRefusal,
   REFUSAL_DEFAULT,
   REFUSAL_PASSTHROUGH,
-} from '../../../domain.objects/LambdaEndpointRefusal';
+} from '@/src/domain.objects/LambdaEndpointRefusal';
 
 /**
  * .what = casts a declared `refusal` opt into one this sdk can honor, and refuses any other

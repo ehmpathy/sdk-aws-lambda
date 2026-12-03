@@ -1,8 +1,9 @@
 import { BadRequestError, ConstraintError } from 'helpful-errors';
 import { given, then, when } from 'test-fns';
 
-import type { LambdaEventSchemaSource } from '../../../../domain.objects/LambdaEventSchemaSource';
-import { asLambdaEvent } from '../../../asLambdaEvent/asLambdaEvent';
+import type { LambdaEventSchemaSource } from '@/src/domain.objects/LambdaEventSchemaSource';
+import { asLambdaEvent } from '@/src/domain.operations/asLambdaEvent/asLambdaEvent';
+
 import { logLambdaEventRefused } from './logLambdaEventRefused';
 
 /**

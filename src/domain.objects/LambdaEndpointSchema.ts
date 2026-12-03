@@ -1,4 +1,6 @@
-import type { JSONSchema } from 'zod/v4/core/json-schema';
+import type { JSONSchema as JSONSchemaOfZod } from 'zod/v4/core';
+
+type JSONSchema = JSONSchemaOfZod.JSONSchema;
 
 /**
  * .what = the schema of a lambda endpoint's input and output

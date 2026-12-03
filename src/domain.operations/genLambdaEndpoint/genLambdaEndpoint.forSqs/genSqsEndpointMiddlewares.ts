@@ -1,10 +1,10 @@
 import type middy from '@middy/core';
 
-import type { TrailCarrier } from '../../../domain.objects/TrailCarrier';
-import { genInternalServiceErrorMiddleware } from '../middleware/genInternalServiceErrorMiddleware';
-import { genIoLoggerMiddleware } from '../middleware/genIoLoggerMiddleware';
-import { genTrailMiddleware } from '../middleware/genTrailMiddleware';
-import type { TranslateLog } from '../TranslateLog';
+import type { TrailCarrier } from '@/src/domain.objects/TrailCarrier';
+import { genInternalServiceErrorMiddleware } from '@/src/domain.operations/genLambdaEndpoint/middleware/genInternalServiceErrorMiddleware';
+import { genIoLoggerMiddleware } from '@/src/domain.operations/genLambdaEndpoint/middleware/genIoLoggerMiddleware';
+import { genTrailMiddleware } from '@/src/domain.operations/genLambdaEndpoint/middleware/genTrailMiddleware';
+import type { TranslateLog } from '@/src/domain.operations/genLambdaEndpoint/TranslateLog';
 
 /**
  * .what = the carrier both `forSqs` variants read: the `{ event, trail }` wrapper a test runner frames

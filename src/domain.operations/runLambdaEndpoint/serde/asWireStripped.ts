@@ -1,6 +1,6 @@
 import { ConstraintError, MalfunctionError } from 'helpful-errors';
 
-import { isErrorLike } from '../error/isErrorLike';
+import { isErrorLike } from '@/src/domain.operations/runLambdaEndpoint/error/isErrorLike';
 
 /**
  * .what = casts a live object into the shape a json wire would deliver

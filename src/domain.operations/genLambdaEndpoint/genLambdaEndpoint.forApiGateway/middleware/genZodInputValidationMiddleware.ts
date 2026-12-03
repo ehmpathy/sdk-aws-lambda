@@ -1,11 +1,11 @@
 import type middy from '@middy/core';
 import type { ZodSchema } from 'zod';
 
-import { getValidatedInput } from '../../middleware/getValidatedInput';
 import type {
   ApiGatewayHeadersDeclared,
   ApiGatewayRequestEventUnified,
-} from '../ApiGatewayRequestEventUnified';
+} from '@/src/domain.operations/genLambdaEndpoint/genLambdaEndpoint.forApiGateway/ApiGatewayRequestEventUnified';
+import { getValidatedInput } from '@/src/domain.operations/genLambdaEndpoint/middleware/getValidatedInput';
 
 /**
  * .what = validates the pair a caller may constrain — `{ headers?, payload }` — against

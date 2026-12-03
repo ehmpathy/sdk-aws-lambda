@@ -2,34 +2,32 @@
  * .what = acceptance tests for runtime schema introspection
  * .why = verifies end-to-end introspection behavior via public contract
  */
+
+import type { LambdaClient } from '@aws-sdk/client-lambda';
 import type { Context } from 'aws-lambda';
 import { DomainEntity } from 'domain-objects';
 import { genContextLogTrail } from 'sdk-logs';
-import { given, then, useThen, when } from 'test-fns';
+import { getError, given, then, useThen, when } from 'test-fns';
 import { z } from 'zod';
-
-import type { LambdaClient } from '@aws-sdk/client-lambda';
-
-import { getError } from 'test-fns';
 
 const { log } = genContextLogTrail({ trail: null, env: null });
 
+import { asParsedResponseBody } from '../src/.test.assets/asParsedResponseBody';
+import { createInProcessLambdaHarness } from '../src/.test.assets/createInProcessLambdaHarness';
 import {
   asApiGatewayResponseSchema,
+  asLambdaEndpointOutput,
   genIntrospectionMiddleware,
   genLambdaEndpoint,
   getAllLambdaContracts,
   getAllLambdaFunctionsByPrefix,
   getOneLambdaContract,
+  type LambdaEndpointSchema,
+  LambdaFunctionNotFoundError,
   LambdaIntrospectionBlockedError,
   LambdaIntrospectionNotSupportedError,
-  LambdaFunctionNotFoundError,
-  type LambdaEndpointSchema,
-  asLambdaEndpointOutput,
   runLambdaEndpoint,
 } from '../src/index';
-import { asParsedResponseBody } from '../src/__test_assets__/asParsedResponseBody';
-import { createInProcessLambdaHarness } from '../src/__test_assets__/createInProcessLambdaHarness';
 
 /**
  * .mock = in-process lambda transport (createInProcessLambdaHarness)
@@ -103,7 +101,8 @@ describe('introspection', () => {
 
     when('[t0] invoked with introspect payload', () => {
       const result = useThen('handler returns schema', async () =>
-        runLambdaEndpoint.onReferenced({ handler,
+        runLambdaEndpoint.onReferenced({
+          handler,
           event: { introspect: 'schema' } as any,
         }),
       ) as unknown as LambdaEndpointSchema;
@@ -148,92 +147,104 @@ describe('introspection', () => {
     });
   });
 
-  given('[case3] genLambdaEndpoint with introspection in prod env (ancient caller)', () => {
-    const schema = {
-      input: z.object({ name: z.string() }),
-      output: z.object({ salute: z.string() }),
-    };
+  given(
+    '[case3] genLambdaEndpoint with introspection in prod env (ancient caller)',
+    () => {
+      const schema = {
+        input: z.object({ name: z.string() }),
+        output: z.object({ salute: z.string() }),
+      };
 
-    const handler = genLambdaEndpoint.forAsk(
-      {
-        schema,
-        invoke: async ({ payload }) => ({
-          salute: `Hello, ${payload.name}!`,
-        }),
-      },
-      { env: { access: 'prod' } },
-    );
-
-    when('[t0] invoked with introspect payload (flat/ancient format)', () => {
-      // note: ConstraintError is returned as response, not thrown
-      //       per invariant.badrequesterror-not-lambda-error
-      // note: ancient callers receive BadRequestError for backwards compat
-      const result = useThen('handler returns error response', async () =>
-        handler({ introspect: 'schema' } as any, mockContext),
+      const handler = genLambdaEndpoint.forAsk(
+        {
+          schema,
+          invoke: async ({ payload }) => ({
+            salute: `Hello, ${payload.name}!`,
+          }),
+        },
+        { env: { access: 'prod' } },
       );
 
-      then('response contains constraint error message', () => {
-        expect(result).toHaveProperty('errorMessage');
-        expect((result as any).errorMessage).toContain(
-          'introspection is only available in prep environment',
+      when('[t0] invoked with introspect payload (flat/ancient format)', () => {
+        // note: ConstraintError is returned as response, not thrown
+        //       per invariant.badrequesterror-not-lambda-error
+        // note: ancient callers receive BadRequestError for backwards compat
+        const result = useThen('handler returns error response', async () =>
+          handler({ introspect: 'schema' } as any, mockContext),
         );
+
+        then('response contains constraint error message', () => {
+          expect(result).toHaveProperty('errorMessage');
+          expect((result as any).errorMessage).toContain(
+            'introspection is only available in prep environment',
+          );
+        });
+
+        then('response has BadRequestError for ancient caller compat', () => {
+          expect((result as any).errorType).toBe('BadRequestError');
+        });
+
+        then('result matches snapshot', () => {
+          // explicit assertion ensures shape check before snapshot
+          expect(result).toHaveProperty('errorMessage');
+          expect(result).toMatchSnapshot();
+        });
       });
+    },
+  );
 
-      then('response has BadRequestError for ancient caller compat', () => {
-        expect((result as any).errorType).toBe('BadRequestError');
-      });
+  given(
+    '[case3b] genLambdaEndpoint with introspection in prod env (contemp caller)',
+    () => {
+      const schema = {
+        input: z.object({ name: z.string() }),
+        output: z.object({ salute: z.string() }),
+      };
 
-      then('result matches snapshot', () => {
-        // explicit assertion ensures shape check before snapshot
-        expect(result).toHaveProperty('errorMessage');
-        expect(result).toMatchSnapshot();
-      });
-    });
-  });
-
-  given('[case3b] genLambdaEndpoint with introspection in prod env (contemp caller)', () => {
-    const schema = {
-      input: z.object({ name: z.string() }),
-      output: z.object({ salute: z.string() }),
-    };
-
-    const handler = genLambdaEndpoint.forAsk(
-      {
-        schema,
-        invoke: async ({ payload }) => ({
-          salute: `Hello, ${payload.name}!`,
-        }),
-      },
-      { env: { access: 'prod' } },
-    );
-
-    when('[t0] invoked with introspect payload (wrapped/contemp format)', () => {
-      // contemp callers send { event, trail } wrapper
-      // they should receive ConstraintError (not BadRequestError)
-      const result = useThen('handler returns error response', async () =>
-        handler(
-          { event: { introspect: 'schema' }, trail: { exid: 'test-exid' } } as any,
-          mockContext,
-        ),
+      const handler = genLambdaEndpoint.forAsk(
+        {
+          schema,
+          invoke: async ({ payload }) => ({
+            salute: `Hello, ${payload.name}!`,
+          }),
+        },
+        { env: { access: 'prod' } },
       );
 
-      then('response contains constraint error message', () => {
-        expect(result).toHaveProperty('error');
-        expect((result as any).error.message).toContain(
-          'introspection is only available in prep environment',
-        );
-      });
+      when(
+        '[t0] invoked with introspect payload (wrapped/contemp format)',
+        () => {
+          // contemp callers send { event, trail } wrapper
+          // they should receive ConstraintError (not BadRequestError)
+          const result = useThen('handler returns error response', async () =>
+            handler(
+              {
+                event: { introspect: 'schema' },
+                trail: { exid: 'test-exid' },
+              } as any,
+              mockContext,
+            ),
+          );
 
-      then('response has ConstraintError for contemp caller', () => {
-        expect((result as any).error.class).toBe('ConstraintError');
-      });
+          then('response contains constraint error message', () => {
+            expect(result).toHaveProperty('error');
+            expect((result as any).error.message).toContain(
+              'introspection is only available in prep environment',
+            );
+          });
 
-      then('result matches snapshot', () => {
-        expect(result).toHaveProperty('error');
-        expect(result).toMatchSnapshot();
-      });
-    });
-  });
+          then('response has ConstraintError for contemp caller', () => {
+            expect((result as any).error.class).toBe('ConstraintError');
+          });
+
+          then('result matches snapshot', () => {
+            expect(result).toHaveProperty('error');
+            expect(result).toMatchSnapshot();
+          });
+        },
+      );
+    },
+  );
 
   given('[case4] genLambdaEndpoint without env config (ancient caller)', () => {
     const schema = {
@@ -274,45 +285,56 @@ describe('introspection', () => {
     });
   });
 
-  given('[case4b] genLambdaEndpoint without env config (contemp caller)', () => {
-    const schema = {
-      input: z.object({ name: z.string() }),
-      output: z.object({ salute: z.string() }),
-    };
+  given(
+    '[case4b] genLambdaEndpoint without env config (contemp caller)',
+    () => {
+      const schema = {
+        input: z.object({ name: z.string() }),
+        output: z.object({ salute: z.string() }),
+      };
 
-    const handler = genLambdaEndpoint.forAsk({
-      schema,
-      // no env config
-      invoke: async ({ payload }) => ({
-        salute: `Hello, ${payload.name}!`,
-      }),
-    });
+      const handler = genLambdaEndpoint.forAsk({
+        schema,
+        // no env config
+        invoke: async ({ payload }) => ({
+          salute: `Hello, ${payload.name}!`,
+        }),
+      });
 
-    when('[t0] invoked with introspect payload (wrapped/contemp format)', () => {
-      // contemp callers send { event, trail } wrapper
-      // they should receive ConstraintError (not BadRequestError)
-      const result = useThen('handler returns error response', async () =>
-        handler(
-          { event: { introspect: 'schema' }, trail: { exid: 'test-exid' } } as any,
-          mockContext,
-        ),
+      when(
+        '[t0] invoked with introspect payload (wrapped/contemp format)',
+        () => {
+          // contemp callers send { event, trail } wrapper
+          // they should receive ConstraintError (not BadRequestError)
+          const result = useThen('handler returns error response', async () =>
+            handler(
+              {
+                event: { introspect: 'schema' },
+                trail: { exid: 'test-exid' },
+              } as any,
+              mockContext,
+            ),
+          );
+
+          then('response contains env not provided message', () => {
+            expect(result).toHaveProperty('error');
+            expect((result as any).error.message).toContain(
+              'env was not provided',
+            );
+          });
+
+          then('response has ConstraintError for contemp caller', () => {
+            expect((result as any).error.class).toBe('ConstraintError');
+          });
+
+          then('result matches snapshot', () => {
+            expect(result).toHaveProperty('error');
+            expect(result).toMatchSnapshot();
+          });
+        },
       );
-
-      then('response contains env not provided message', () => {
-        expect(result).toHaveProperty('error');
-        expect((result as any).error.message).toContain('env was not provided');
-      });
-
-      then('response has ConstraintError for contemp caller', () => {
-        expect((result as any).error.class).toBe('ConstraintError');
-      });
-
-      then('result matches snapshot', () => {
-        expect(result).toHaveProperty('error');
-        expect(result).toMatchSnapshot();
-      });
-    });
-  });
+    },
+  );
 
   given('[case5] forApiGateway with introspection in prep env', () => {
     const schema = {
@@ -411,7 +433,8 @@ describe('introspection', () => {
 
     when('[t0] invoked with introspect payload', () => {
       const result = useThen('handler returns schema', async () =>
-        runLambdaEndpoint.onReferenced({ handler,
+        runLambdaEndpoint.onReferenced({
+          handler,
           event: { introspect: 'schema' } as any,
         }),
       ) as unknown as LambdaEndpointSchema;
@@ -455,7 +478,8 @@ describe('introspection', () => {
 
     when('[t0] invoked with introspect payload', () => {
       const result = useThen('handler returns schema', async () =>
-        runLambdaEndpoint.onReferenced({ handler,
+        runLambdaEndpoint.onReferenced({
+          handler,
           event: { introspect: 'schema' } as any,
         }),
       ) as unknown as LambdaEndpointSchema;
@@ -506,7 +530,9 @@ describe('introspection', () => {
             name: 'Test User',
             email: 'test@example.com',
           },
-          metadata: { fetchedAt: '2026-06-24T12:00:00.000Z' },
+          metadata: {
+            fetchedAt: new Date(Date.UTC(2026, 5, 24, 12)).toISOString(),
+          },
         }),
       },
       { env: { access: 'prep' } },
@@ -554,59 +580,65 @@ describe('introspection', () => {
     });
   });
 
-  given('[case9] getOneLambdaContract when introspection blocked in prod env', () => {
-    // handler in prod env blocks introspection
-    const handler = genLambdaEndpoint.forAsk(
-      {
-        schema: {
-          input: z.object({ name: z.string() }),
-          output: z.object({ salute: z.string() }),
+  given(
+    '[case9] getOneLambdaContract when introspection blocked in prod env',
+    () => {
+      // handler in prod env blocks introspection
+      const handler = genLambdaEndpoint.forAsk(
+        {
+          schema: {
+            input: z.object({ name: z.string() }),
+            output: z.object({ salute: z.string() }),
+          },
+          invoke: async ({ payload }) => ({
+            salute: `Hello, ${payload.name}!`,
+          }),
         },
-        invoke: async ({ payload }) => ({
-          salute: `Hello, ${payload.name}!`,
-        }),
-      },
-      { env: { access: 'prod' } },
-    );
+        { env: { access: 'prod' } },
+      );
 
-    // note: harness parses function name as {service}-{access}-{function}
-    //       service follows svc-$noun pattern: svc-salute-prod-sayHello
-    const { mockSend } = createInProcessLambdaHarness({
-      'svc-salute': { sayHello: handler },
-    });
+      // note: harness parses function name as {service}-{access}-{function}
+      //       service follows svc-$noun pattern: svc-salute-prod-sayHello
+      const { mockSend } = createInProcessLambdaHarness({
+        'svc-salute': { sayHello: handler },
+      });
 
-    const mockSdkLambda = { send: mockSend } as unknown as LambdaClient;
+      const mockSdkLambda = { send: mockSend } as unknown as LambdaClient;
 
-    when('[t0] getOneLambdaContract is called', () => {
-      // note: useThen stores a shallow copy of its result (enumerable own props
-      //       only), so capture a plain summary instead of the Error instance —
-      //       otherwise instanceof and .message are lost across then blocks
-      const caught = useThen('throws LambdaIntrospectionBlockedError', async () => {
-        const error = await getError(
-          getOneLambdaContract(
-            { which: { service: 'svc-salute', function: 'sayHello' } },
-            {
-              log,
-              env: { access: 'prod' },
-              aws: { lambda: { sdk: mockSdkLambda } },
-            },
-          ),
+      when('[t0] getOneLambdaContract is called', () => {
+        // note: useThen stores a shallow copy of its result (enumerable own props
+        //       only), so capture a plain summary instead of the Error instance —
+        //       otherwise instanceof and .message are lost across then blocks
+        const caught = useThen(
+          'throws LambdaIntrospectionBlockedError',
+          async () => {
+            const error = await getError(
+              getOneLambdaContract(
+                { which: { service: 'svc-salute', function: 'sayHello' } },
+                {
+                  log,
+                  env: { access: 'prod' },
+                  aws: { lambda: { sdk: mockSdkLambda } },
+                },
+              ),
+            );
+            return {
+              isExpectedType: error instanceof LambdaIntrospectionBlockedError,
+              message: error instanceof Error ? error.message : String(error),
+            };
+          },
         );
-        return {
-          isExpectedType: error instanceof LambdaIntrospectionBlockedError,
-          message: error instanceof Error ? error.message : String(error),
-        };
-      });
 
-      then('error is LambdaIntrospectionBlockedError', () => {
-        expect(caught.isExpectedType).toBe(true);
-      });
+        then('error is LambdaIntrospectionBlockedError', () => {
+          expect(caught.isExpectedType).toBe(true);
+        });
 
-      then('error message indicates prod access', () => {
-        expect(caught.message).toContain('prod');
+        then('error message indicates prod access', () => {
+          expect(caught.message).toContain('prod');
+        });
       });
-    });
-  });
+    },
+  );
 
   given('[case10] getOneLambdaContract when function not found', () => {
     // note: harness parses function name as {service}-{access}-{function}
@@ -652,7 +684,10 @@ describe('introspection', () => {
 
     const settingsSchema = {
       input: z.object({ userId: z.string() }),
-      output: z.object({ theme: z.enum(['light', 'dark']), language: z.string() }),
+      output: z.object({
+        theme: z.enum(['light', 'dark']),
+        language: z.string(),
+      }),
     };
 
     const getUserHandler = genLambdaEndpoint.forAsk(
@@ -852,82 +887,88 @@ describe('introspection', () => {
    * .clamp = goes RED under a bare `z.toJSONSchema(schema)` (the pre-repair renderer) and
    *          GREEN under `{ io: 'input' }`. verified by revert, not by inspection
    */
-  given('[case13] introspection of a domain-object schema with a defaulted field', () => {
-    class Surfer extends DomainEntity<Surfer> implements Surfer {
-      public static primary = ['uuid'] as const;
-      public static schema = z.object({
-        uuid: z.string(),
-        name: z.string(),
-      });
-    }
+  given(
+    '[case13] introspection of a domain-object schema with a defaulted field',
+    () => {
+      class Surfer extends DomainEntity<Surfer> implements Surfer {
+        public static primary = ['uuid'] as const;
+        public static schema = z.object({
+          uuid: z.string(),
+          name: z.string(),
+        });
+      }
 
-    const handler = genLambdaEndpoint.forAsk(
-      {
-        schema: {
-          input: z.object({
-            surfer: Surfer.contract(), // <-- coerces, so it renders as a transform
-            board: z.string().default('foamboard'), // <-- differs across the two io faces
-          }),
-          /**
-           * .note = ⚠️ `z.void()` sat here and it CRASHED this case — zod refuses it at BOTH
-           *         io faces (`Void cannot be represented in JSON Schema`), so any endpoint
-           *         that introspects cannot declare one. measured across void/undefined/
-           *         unknown/never/null/any, and the throw is io-INDEPENDENT, so it predates
-           *         the `{ io: 'input' }` repair rather than follows from it.
-           *         zod clamps this in its OWN suite, so it is a stated contract rather
-           *         than an accident of a version:
-           *         `zod/src/v4/classic/tests/to-json-schema.test.ts:304` reads
-           *         `expect(() => z.toJSONSchema(z.void())).toThrow(...)`
-           * .note = `z.null()` is the input-only idiom that PUBLISHES — it renders
-           *         `{"type":"null"}`, an honest claim a cross-service caller can read.
-           *         `z.unknown()` renders `{}`, which is byte-identical to `z.any()`, so it
-           *         states no more than the rubber-stamp the wish complained of
-           */
-          output: z.null(),
+      const handler = genLambdaEndpoint.forAsk(
+        {
+          schema: {
+            input: z.object({
+              surfer: Surfer.contract(), // <-- coerces, so it renders as a transform
+              board: z.string().default('foamboard'), // <-- differs across the two io faces
+            }),
+            /**
+             * .note = ⚠️ `z.void()` sat here and it CRASHED this case — zod refuses it at BOTH
+             *         io faces (`Void cannot be represented in JSON Schema`), so any endpoint
+             *         that introspects cannot declare one. measured across void/undefined/
+             *         unknown/never/null/any, and the throw is io-INDEPENDENT, so it predates
+             *         the `{ io: 'input' }` repair rather than follows from it.
+             *         zod clamps this in its OWN suite, so it is a stated contract rather
+             *         than an accident of a version:
+             *         `zod/src/v4/classic/tests/to-json-schema.test.ts:304` reads
+             *         `expect(() => z.toJSONSchema(z.void())).toThrow(...)`
+             * .note = `z.null()` is the input-only idiom that PUBLISHES — it renders
+             *         `{"type":"null"}`, an honest claim a cross-service caller can read.
+             *         `z.unknown()` renders `{}`, which is byte-identical to `z.any()`, so it
+             *         states no more than the rubber-stamp the wish complained of
+             */
+            output: z.null(),
+          },
+          invoke: async () => null,
         },
-        invoke: async () => null,
-      },
-      { env: { access: 'prep' } },
-    );
+        { env: { access: 'prep' } },
+      );
 
-    when('[t0] invoked with introspect payload', () => {
-      const result = useThen(
-        'handler returns schema rather than throws',
-        async () =>
-          runLambdaEndpoint.onReferenced({
-            handler,
-            event: { introspect: 'schema' } as any,
-          }),
-      ) as unknown as LambdaEndpointSchema;
+      when('[t0] invoked with introspect payload', () => {
+        const result = useThen(
+          'handler returns schema rather than throws',
+          async () =>
+            runLambdaEndpoint.onReferenced({
+              handler,
+              event: { introspect: 'schema' } as any,
+            }),
+        ) as unknown as LambdaEndpointSchema;
 
-      then('the dobj position publishes its WIRE shape', () => {
-        const surfer = (result.input as any).properties.surfer;
-        expect(surfer.properties.uuid).toBeDefined();
-        expect(surfer.properties.name).toBeDefined();
-      });
+        then('the dobj position publishes its WIRE shape', () => {
+          const surfer = (result.input as any).properties.surfer;
+          expect(surfer.properties.uuid).toBeDefined();
+          expect(surfer.properties.name).toBeDefined();
+        });
 
-      then('the x-domain-object pragma survives, so codegen can find it', () => {
-        const surfer = (result.input as any).properties.surfer;
-        expect(surfer['x-domain-object']).toEqual({
-          name: 'Surfer',
-          kind: 'entity',
-          primary: ['uuid'],
+        then(
+          'the x-domain-object pragma survives, so codegen can find it',
+          () => {
+            const surfer = (result.input as any).properties.surfer;
+            expect(surfer['x-domain-object']).toEqual({
+              name: 'Surfer',
+              kind: 'entity',
+              primary: ['uuid'],
+            });
+          },
+        );
+
+        then('a defaulted field publishes as OPTIONAL, never required', () => {
+          // the wire face is what a caller SENDS, and a caller need not send a defaulted field.
+          // the instance face would list it required — a lie to every cross-service caller
+          expect((result.input as any).required).toEqual(['surfer']);
+          expect((result.input as any).properties.board).toBeDefined();
+        });
+
+        then('result matches snapshot', () => {
+          expect(result.input).toBeDefined();
+          expect(result).toMatchSnapshot();
         });
       });
-
-      then('a defaulted field publishes as OPTIONAL, never required', () => {
-        // the wire face is what a caller SENDS, and a caller need not send a defaulted field.
-        // the instance face would list it required — a lie to every cross-service caller
-        expect((result.input as any).required).toEqual(['surfer']);
-        expect((result.input as any).properties.board).toBeDefined();
-      });
-
-      then('result matches snapshot', () => {
-        expect(result.input).toBeDefined();
-        expect(result).toMatchSnapshot();
-      });
-    });
-  });
+    },
+  );
 
   /**
    * .what = ONE endpoint that carries an `X.contract()` position on BOTH borders — a plain
@@ -949,85 +990,92 @@ describe('introspection', () => {
    *          `[case13]` is that one schema's BOTH slots carry a coerce and both survive it —
    *          and the output-side `.ref()` pragma, which no other introspection case reads
    */
-  given('[case14] introspection of an endpoint with a dobj on BOTH borders', () => {
-    class Seaturtle extends DomainEntity<Seaturtle> implements Seaturtle {
-      public static primary = ['uuid'] as const;
-      public static schema = z.object({ uuid: z.string(), name: z.string() });
-    }
-    class SurfTrophy extends DomainEntity<SurfTrophy> implements SurfTrophy {
-      public static primary = ['uuid'] as const;
-      public static schema = z.object({
-        uuid: z.string(),
-        rider: Seaturtle.contract().ref('primary'), // <-- a REF position, output side
-      });
-    }
+  given(
+    '[case14] introspection of an endpoint with a dobj on BOTH borders',
+    () => {
+      class Seaturtle extends DomainEntity<Seaturtle> implements Seaturtle {
+        public static primary = ['uuid'] as const;
+        public static schema = z.object({ uuid: z.string(), name: z.string() });
+      }
+      class SurfTrophy extends DomainEntity<SurfTrophy> implements SurfTrophy {
+        public static primary = ['uuid'] as const;
+        public static schema = z.object({
+          uuid: z.string(),
+          rider: Seaturtle.contract().ref('primary'), // <-- a REF position, output side
+        });
+      }
 
-    const handler = genLambdaEndpoint.forAsk(
-      {
-        schema: {
-          input: z.object({ rider: Seaturtle.contract() }), // <-- coerces, input border
-          output: z.object({ trophy: SurfTrophy.contract() }), // <-- coerces, output border
-        },
-        invoke: async () => ({
-          trophy: new SurfTrophy({ uuid: 't1', rider: { uuid: 's1' } }),
-        }),
-      },
-      { env: { access: 'prep' } },
-    );
-
-    when('[t0] invoked with introspect payload', () => {
-      const result = useThen(
-        'handler returns schema rather than throws',
-        async () =>
-          runLambdaEndpoint.onReferenced({
-            handler,
-            event: { introspect: 'schema' } as any,
+      const handler = genLambdaEndpoint.forAsk(
+        {
+          schema: {
+            input: z.object({ rider: Seaturtle.contract() }), // <-- coerces, input border
+            output: z.object({ trophy: SurfTrophy.contract() }), // <-- coerces, output border
+          },
+          invoke: async () => ({
+            trophy: new SurfTrophy({ uuid: 't1', rider: { uuid: 's1' } }),
           }),
-      ) as unknown as LambdaEndpointSchema;
+        },
+        { env: { access: 'prep' } },
+      );
 
-      then('the INPUT border publishes its wire shape, pragma intact', () => {
-        const rider = (result.input as any).properties.rider;
-        expect(rider.properties.uuid).toBeDefined();
-        expect(rider.properties.name).toBeDefined();
-        expect(rider['x-domain-object']).toEqual({
-          name: 'Seaturtle',
-          kind: 'entity',
-          primary: ['uuid'],
+      when('[t0] invoked with introspect payload', () => {
+        const result = useThen(
+          'handler returns schema rather than throws',
+          async () =>
+            runLambdaEndpoint.onReferenced({
+              handler,
+              event: { introspect: 'schema' } as any,
+            }),
+        ) as unknown as LambdaEndpointSchema;
+
+        then('the INPUT border publishes its wire shape, pragma intact', () => {
+          const rider = (result.input as any).properties.rider;
+          expect(rider.properties.uuid).toBeDefined();
+          expect(rider.properties.name).toBeDefined();
+          expect(rider['x-domain-object']).toEqual({
+            name: 'Seaturtle',
+            kind: 'entity',
+            primary: ['uuid'],
+          });
+        });
+
+        then(
+          'the OUTPUT border publishes its wire shape, pragma intact',
+          () => {
+            const trophy = (result.output as any).properties.trophy;
+            expect(trophy.properties.uuid).toBeDefined();
+            expect(trophy['x-domain-object']).toEqual({
+              name: 'SurfTrophy',
+              kind: 'entity',
+              primary: ['uuid'],
+            });
+          },
+        );
+
+        then('the output-side REF position keeps its own ref pragma', () => {
+          // .why = a ref renders as the referenced dobj's KEY rather than its whole shape,
+          //        and `assertAllDomainObjectRefsBind` binds it by this pragma. so a face
+          //        that flattened the ref would destroy the bind with no crash and no tell
+          // .note = the ref pragma is `{ of, by }`, NOT `{ name }` like `x-domain-object`.
+          //         I asserted `.name` here and it measured `undefined` — the two pragmas
+          //         are different shapes, and the first draft of this case assumed one
+          const rider = (result.output as any).properties.trophy.properties
+            .rider;
+          expect(rider['x-domain-object-ref']).toEqual({
+            of: 'Seaturtle',
+            by: 'primary',
+          });
+          expect(rider.properties.uuid).toBeDefined(); // the KEY, not the whole shape
+        });
+
+        then('result matches snapshot', () => {
+          expect(result.input).toBeDefined();
+          expect(result.output).toBeDefined();
+          expect(result).toMatchSnapshot();
         });
       });
-
-      then('the OUTPUT border publishes its wire shape, pragma intact', () => {
-        const trophy = (result.output as any).properties.trophy;
-        expect(trophy.properties.uuid).toBeDefined();
-        expect(trophy['x-domain-object']).toEqual({
-          name: 'SurfTrophy',
-          kind: 'entity',
-          primary: ['uuid'],
-        });
-      });
-
-      then('the output-side REF position keeps its own ref pragma', () => {
-        // .why = a ref renders as the referenced dobj's KEY rather than its whole shape,
-        //        and `assertAllDomainObjectRefsBind` binds it by this pragma. so a face
-        //        that flattened the ref would destroy the bind with no crash and no tell
-        // .note = the ref pragma is `{ of, by }`, NOT `{ name }` like `x-domain-object`.
-        //         I asserted `.name` here and it measured `undefined` — the two pragmas
-        //         are different shapes, and the first draft of this case assumed one
-        const rider = (result.output as any).properties.trophy.properties.rider;
-        expect(rider['x-domain-object-ref']).toEqual({
-          of: 'Seaturtle',
-          by: 'primary',
-        });
-        expect(rider.properties.uuid).toBeDefined(); // the KEY, not the whole shape
-      });
-
-      then('result matches snapshot', () => {
-        expect(result.input).toBeDefined();
-        expect(result.output).toBeDefined();
-        expect(result).toMatchSnapshot();
-      });
-    });
-  });
+    },
+  );
 
   /**
    * .what = the three input-only output declarations, rendered SIDE BY SIDE
@@ -1051,51 +1099,65 @@ describe('introspection', () => {
    *         assertion I wrote from the prose did not — a run at the surface a caller meets
    *         is the only thing that settles the surface a caller meets
    */
-  given('[case15] the published face of each input-only output declaration', () => {
-    const asPublishedOutput = async (output: z.ZodType): Promise<unknown> => {
-      const handler = genLambdaEndpoint.forAsk(
-        {
-          schema: { input: z.object({ uuid: z.string() }), output },
-          invoke: async () => null as never,
-        },
-        { env: { access: 'prep' } },
-      );
-      const result = (await runLambdaEndpoint.onReferenced({
-        handler,
-        event: { introspect: 'schema' } as any,
-      })) as unknown as LambdaEndpointSchema;
-      return result.output;
-    };
+  given(
+    '[case15] the published face of each input-only output declaration',
+    () => {
+      const asPublishedOutput = async (output: z.ZodType): Promise<unknown> => {
+        const handler = genLambdaEndpoint.forAsk(
+          {
+            schema: { input: z.object({ uuid: z.string() }), output },
+            invoke: async () => null as never,
+          },
+          { env: { access: 'prep' } },
+        );
+        const result = (await runLambdaEndpoint.onReferenced({
+          handler,
+          event: { introspect: 'schema' } as any,
+        })) as unknown as LambdaEndpointSchema;
+        return result.output;
+      };
 
-    when('[t0] each declaration is introspected', () => {
-      then('z.null() publishes an HONEST claim a caller can read', async () => {
-        expect(await asPublishedOutput(z.null())).toEqual({
-          $schema: 'https://json-schema.org/draft/2020-12/schema',
-          type: 'null',
-        });
-      });
+      when('[t0] each declaration is introspected', () => {
+        then(
+          'z.null() publishes an HONEST claim a caller can read',
+          async () => {
+            expect(await asPublishedOutput(z.null())).toEqual({
+              $schema: 'https://json-schema.org/draft/2020-12/schema',
+              type: 'null',
+            });
+          },
+        );
 
-      then('z.any() publishes the BOILERPLATE alone — the rubber-stamp', async () => {
-        // the document carries `$schema` and not one key that describes a value
-        expect(await asPublishedOutput(z.any())).toEqual({
-          $schema: 'https://json-schema.org/draft/2020-12/schema',
-        });
-      });
+        then(
+          'z.any() publishes the BOILERPLATE alone — the rubber-stamp',
+          async () => {
+            // the document carries `$schema` and not one key that describes a value
+            expect(await asPublishedOutput(z.any())).toEqual({
+              $schema: 'https://json-schema.org/draft/2020-12/schema',
+            });
+          },
+        );
 
-      then('z.unknown() publishes the SAME empty claim as z.any()', async () => {
-        // .why = this is why `z.unknown()` is not the idiom. it reads as a deliberate choice
-        //        in source and publishes byte-identical to the stamp the wish complained of
-        expect(await asPublishedOutput(z.unknown())).toEqual(
-          await asPublishedOutput(z.any()),
+        then(
+          'z.unknown() publishes the SAME empty claim as z.any()',
+          async () => {
+            // .why = this is why `z.unknown()` is not the idiom. it reads as a deliberate choice
+            //        in source and publishes byte-identical to the stamp the wish complained of
+            expect(await asPublishedOutput(z.unknown())).toEqual(
+              await asPublishedOutput(z.any()),
+            );
+          },
+        );
+
+        then(
+          'so the honest idiom is DISTINGUISHABLE from the rubber-stamp',
+          async () => {
+            expect(await asPublishedOutput(z.null())).not.toEqual(
+              await asPublishedOutput(z.any()),
+            );
+          },
         );
       });
-
-      then('so the honest idiom is DISTINGUISHABLE from the rubber-stamp', async () => {
-        expect(await asPublishedOutput(z.null())).not.toEqual(
-          await asPublishedOutput(z.any()),
-        );
-      });
-    });
-  });
+    },
+  );
 });
-

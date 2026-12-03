@@ -40,7 +40,7 @@ import {
   handler,
   SeaturtleSurfboard,
   surfboardContractSchema,
-} from './__test_assets__/surfboardContractHandler';
+} from './.test.assets/surfboardContractHandler';
 
 /** .what = the prop bag this fixture returned before the migration to an instance */
 const surfboardBag = {
@@ -88,46 +88,54 @@ describe('a domain object at the output border reaches the wire as a plain bag',
     },
   );
 
-  given('[case2] the domain-objects property the no-redeploy claim rests on', () => {
-    /**
-     * .note = this parses through the handler's OWN declared output schema, which is what
-     *         `getValidatedOutput` does — so this is the value that actually reaches the wire,
-     *         never the value `invoke` returned
-     */
-    const coerced = surfboardContractSchema.output.parse({
-      surfboard: new SeaturtleSurfboard(surfboardBag),
-    }).surfboard as object;
-
-    when('[t0] the coerced value is inspected', () => {
-      then('`clone` IS an own property — the step the prose skipped', () => {
-        expect(Object.getOwnPropertyNames(coerced)).toContain('clone');
-      });
-
-      then('guard 1 — it is declared non-enumerable', () => {
-        expect(Object.keys(coerced)).not.toContain('clone');
-        expect(
-          Object.getOwnPropertyDescriptor(coerced, 'clone')?.enumerable,
-        ).toBe(false);
-      });
-
+  given(
+    '[case2] the domain-objects property the no-redeploy claim rests on',
+    () => {
       /**
-       * ⚠️ .why THIS row is the load-bearing one = guard 1 is the fact both drafts of the note
-       *         named, and the revert proved it is not what keeps the bytes clean. flip
-       *         `enumerable` to true upstream and the wire is UNCHANGED, because a function
-       *         value never survives `JSON.stringify` whatever its flags say
+       * .note = this parses through the handler's OWN declared output schema, which is what
+       *         `getValidatedOutput` does — so this is the value that actually reaches the wire,
+       *         never the value `invoke` returned
        */
-      then('guard 2 — and its value is a function, which JSON drops outright', () => {
-        expect(typeof (coerced as { clone: unknown }).clone).toEqual('function');
-        expect(JSON.stringify({ f: () => undefined })).toEqual('{}');
-      });
+      const coerced = surfboardContractSchema.output.parse({
+        surfboard: new SeaturtleSurfboard(surfboardBag),
+      }).surfboard as object;
 
-      then('so the enumerable keys are exactly the declared fields', () => {
-        expect(Object.keys(coerced).sort()).toEqual([
-          'brand',
-          'length',
-          'uuid',
-        ]);
+      when('[t0] the coerced value is inspected', () => {
+        then('`clone` IS an own property — the step the prose skipped', () => {
+          expect(Object.getOwnPropertyNames(coerced)).toContain('clone');
+        });
+
+        then('guard 1 — it is declared non-enumerable', () => {
+          expect(Object.keys(coerced)).not.toContain('clone');
+          expect(
+            Object.getOwnPropertyDescriptor(coerced, 'clone')?.enumerable,
+          ).toBe(false);
+        });
+
+        /**
+         * ⚠️ .why THIS row is the load-bearing one = guard 1 is the fact both drafts of the note
+         *         named, and the revert proved it is not what keeps the bytes clean. flip
+         *         `enumerable` to true upstream and the wire is UNCHANGED, because a function
+         *         value never survives `JSON.stringify` whatever its flags say
+         */
+        then(
+          'guard 2 — and its value is a function, which JSON drops outright',
+          () => {
+            expect(typeof (coerced as { clone: unknown }).clone).toEqual(
+              'function',
+            );
+            expect(JSON.stringify({ f: () => undefined })).toEqual('{}');
+          },
+        );
+
+        then('so the enumerable keys are exactly the declared fields', () => {
+          expect(Object.keys(coerced).sort()).toEqual([
+            'brand',
+            'length',
+            'uuid',
+          ]);
+        });
       });
-    });
-  });
+    },
+  );
 });

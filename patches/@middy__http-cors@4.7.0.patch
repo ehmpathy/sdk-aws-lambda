@@ -1,0 +1,49 @@
+diff --git a/index.d.cts b/index.d.cts
+new file mode 100644
+index 0000000000000000000000000000000000000000..7d17da0757101e76ed394499b99e49b03cd3bc35
+--- /dev/null
++++ b/index.d.cts
+@@ -0,0 +1,20 @@
++import middy from '@middy/core'
++
++export interface Options {
++  getOrigin?: (incomingOrigin: string, options: Options) => string
++  credentials?: boolean | string
++  disableBeforePreflightResponse?: boolean
++  headers?: string
++  methods?: string
++  origin?: string
++  origins?: string[]
++  exposeHeaders?: string
++  maxAge?: number | string
++  requestHeaders?: string
++  requestMethods?: string
++  cacheControl?: string
++}
++
++declare function httpCors (options?: Options): middy.MiddlewareObj
++
++export default httpCors
+diff --git a/package.json b/package.json
+index 3049f5a973d711a7fb92b76d0dade5f62687d827..c6d30cef87197ab244ffe891c7d71432136b5524 100644
+--- a/package.json
++++ b/package.json
+@@ -19,7 +19,7 @@
+         "default": "./index.js"
+       },
+       "require": {
+-        "types": "./index.d.ts",
++        "types": "./index.d.cts",
+         "default": "./index.cjs"
+       }
+     }
+@@ -28,7 +28,8 @@
+   "files": [
+     "index.js",
+     "index.cjs",
+-    "index.d.ts"
++    "index.d.ts",
++    "index.d.cts"
+   ],
+   "scripts": {
+     "test": "npm run test:unit",

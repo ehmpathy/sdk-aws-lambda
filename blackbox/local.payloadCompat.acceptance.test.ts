@@ -7,12 +7,12 @@ import { genContextLogTrail } from 'sdk-logs';
 import { given, then, useThen, when } from 'test-fns';
 import { z } from 'zod';
 
+import { asParsedResponseBody } from '../src/.test.assets/asParsedResponseBody';
 import {
   asApiGatewayResponseSchema,
   askLambdaEndpoint,
   genLambdaEndpoint,
 } from '../src/index';
-import { asParsedResponseBody } from '../src/__test_assets__/asParsedResponseBody';
 
 /**
  * .what = generates test log context
@@ -97,9 +97,9 @@ describe('user journey: basic lambda endpoint', () => {
       );
 
       then('response has BadRequestError type', () => {
-        expect(
-          (result as unknown as { errorType: string }).errorType,
-        ).toBe('BadRequestError');
+        expect((result as unknown as { errorType: string }).errorType).toBe(
+          'BadRequestError',
+        );
       });
 
       then('error message contains validation details', () => {
@@ -299,8 +299,7 @@ describe('user journey: trail context propagation', () => {
         }),
       },
       invoke: async (_input, { log }) => {
-        const exid =
-          log.trail?.exid ?? null;
+        const exid = log.trail?.exid ?? null;
         return { stage: 'first' as const, receivedExid: exid };
       },
     });
@@ -316,8 +315,7 @@ describe('user journey: trail context propagation', () => {
         }),
       },
       invoke: async (_input, { log }) => {
-        const exid =
-          log.trail?.exid ?? null;
+        const exid = log.trail?.exid ?? null;
         return { stage: 'second' as const, receivedExid: exid };
       },
     });

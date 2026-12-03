@@ -1,9 +1,10 @@
 import type { APIGatewayProxyEvent } from 'aws-lambda';
 import { getError, given, then, when } from 'test-fns';
 
-import type { ApiGatewayOnwireVersion } from '../../../__test_assets__/asApiGatewayRequestEventOnwire';
-import { asApiGatewayRequestEventOnwire } from '../../../__test_assets__/asApiGatewayRequestEventOnwire';
-import type { ApiGatewayRequestEventOnwire } from '../../../domain.objects/ApiGatewayRequestEventOnwire';
+import type { ApiGatewayOnwireVersion } from '@/src/.test.assets/asApiGatewayRequestEventOnwire';
+import { asApiGatewayRequestEventOnwire } from '@/src/.test.assets/asApiGatewayRequestEventOnwire';
+import type { ApiGatewayRequestEventOnwire } from '@/src/domain.objects/ApiGatewayRequestEventOnwire';
+
 import { asApiGatewayRequestEventUnified } from './asApiGatewayRequestEventUnified';
 
 /**

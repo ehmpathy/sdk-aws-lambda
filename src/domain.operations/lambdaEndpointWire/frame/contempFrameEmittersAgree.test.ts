@@ -1,7 +1,7 @@
 import { given, then, when } from 'test-fns';
 
-import { getLambdaPayload } from '../../askLambdaEndpoint/serde/getLambdaPayload';
-import { asFramedPayload } from '../../runLambdaEndpoint/serde/asFramedPayload';
+import { getLambdaPayload } from '@/src/domain.operations/askLambdaEndpoint/serde/getLambdaPayload';
+import { asFramedPayload } from '@/src/domain.operations/runLambdaEndpoint/serde/asFramedPayload';
 
 /**
  * .what = clamps the invariant that the TWO contemp-frame emitters agree on the

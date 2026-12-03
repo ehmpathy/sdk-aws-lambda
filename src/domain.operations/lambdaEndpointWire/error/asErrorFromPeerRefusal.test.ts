@@ -1,8 +1,9 @@
 import { ConstraintError, MalfunctionError } from 'helpful-errors';
 import { given, then, when } from 'test-fns';
 
-import { LambdaEndpointRefusedError } from '../../../domain.objects/LambdaEndpointRefusedError';
-import { getIsConstraintError } from '../../genLambdaEndpoint/middleware/getIsConstraintError';
+import { LambdaEndpointRefusedError } from '@/src/domain.objects/LambdaEndpointRefusedError';
+import { getIsConstraintError } from '@/src/domain.operations/genLambdaEndpoint/middleware/getIsConstraintError';
+
 import { asErrorFromPeerRefusal } from './asErrorFromPeerRefusal';
 
 const PEER = 'svc-notifications-prep-sendNotification';

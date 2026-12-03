@@ -1,11 +1,12 @@
 import { MalfunctionError } from 'helpful-errors';
 
-import type { LambdaEndpointDialect } from '../../../domain.objects/LambdaEndpointDialect';
-import type { TrailCarrier } from '../../../domain.objects/TrailCarrier';
-import { TRAIL_EXID_HEADER } from '../../../domain.objects/TrailExidHeader';
-import { asHeadersWithoutKey } from '../../lambdaEndpointWire/frame/asHeadersWithoutKey';
-import { asTrailExidHeaders } from '../../lambdaEndpointWire/frame/asTrailExidHeaders';
-import { getOneTrailExidFromHeaders } from '../../lambdaEndpointWire/frame/getOneTrailExidFromHeaders';
+import type { LambdaEndpointDialect } from '@/src/domain.objects/LambdaEndpointDialect';
+import type { TrailCarrier } from '@/src/domain.objects/TrailCarrier';
+import { TRAIL_EXID_HEADER } from '@/src/domain.objects/TrailExidHeader';
+import { asHeadersWithoutKey } from '@/src/domain.operations/lambdaEndpointWire/frame/asHeadersWithoutKey';
+import { asTrailExidHeaders } from '@/src/domain.operations/lambdaEndpointWire/frame/asTrailExidHeaders';
+import { getOneTrailExidFromHeaders } from '@/src/domain.operations/lambdaEndpointWire/frame/getOneTrailExidFromHeaders';
+
 import { asFramedPayload } from './asFramedPayload';
 import { getOneTrailWithExid } from './getOneTrailWithExid';
 import { isEventWithHeaders } from './isEventWithHeaders';

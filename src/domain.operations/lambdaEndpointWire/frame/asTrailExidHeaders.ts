@@ -1,6 +1,7 @@
 import { ConstraintError } from 'helpful-errors';
 
-import { TRAIL_EXID_HEADER } from '../../../domain.objects/TrailExidHeader';
+import { TRAIL_EXID_HEADER } from '@/src/domain.objects/TrailExidHeader';
+
 import { isTrailExid, TRAIL_EXID_LENGTH_MAX } from './isTrailExid';
 
 /**

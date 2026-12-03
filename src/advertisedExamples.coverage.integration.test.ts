@@ -1,5 +1,7 @@
 import { given, then, when } from 'test-fns';
 
+import * as barrel from '@/src/index';
+
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -105,7 +107,6 @@ describe('advertisedExamples.coverage', () => {
     when('[t0] every package symbol it names is collected', () => {
       then('each one is a real export of the barrel', async () => {
         const readme = readFileSync(join(SRC, '..', 'readme.md'), 'utf8');
-        const barrel: Record<string, unknown> = await import('./index');
 
         // this repo's own verb prefixes (`rule.require.get-set-gen-verbs`), so a
         // foreign symbol like `createStandardHandler` is correctly out of scope

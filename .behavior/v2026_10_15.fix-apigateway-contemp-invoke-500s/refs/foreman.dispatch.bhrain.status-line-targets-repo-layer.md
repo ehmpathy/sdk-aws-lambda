@@ -4,7 +4,7 @@
 
 a driver clone in `ehmpathy/sdk-aws-lambda` ran with no route status line (no `🗿 <stone>` at the foot). the human: "how come the status line is not bound for the driver?"
 
-the bind existed once. the actor's brain dir holds `.bak` snapshots from 2026-10-15 00:00 and 03:51 with:
+the bind existed once. the actor's brain dir holds `.bak` snapshots from 2026-10-15 [time] and [time] with:
 
 ```json
 "statusLine": {

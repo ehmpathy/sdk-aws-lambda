@@ -3,7 +3,8 @@ import type { SNSEvent, SNSEventRecord } from 'aws-lambda';
 import {
   AWS_ACCOUNT_SYNTHETIC,
   AWS_REGION_SYNTHETIC,
-} from '../../domain.objects/AwsIdentitySynthetic';
+} from '@/src/domain.objects/AwsIdentitySynthetic';
+
 import { asExampleUuid } from './asLambdaEvent.asExampleUuid';
 import { AWS_EVENT_AT_ISO } from './asLambdaEvent.constants';
 

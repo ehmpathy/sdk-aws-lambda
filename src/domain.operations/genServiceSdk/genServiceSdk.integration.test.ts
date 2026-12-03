@@ -1,13 +1,14 @@
 import { genContextLogTrail } from 'sdk-logs';
 import { getError, given, then, useBeforeAll, when } from 'test-fns';
 
+import { asCapturableServiceSdk } from '@/src/.test.assets/asCapturableServiceSdk';
+import { genIntoTempDir } from '@/src/.test.assets/genIntoTempDir';
+import { LambdaIntrospectionBlockedError } from '@/src/domain.objects/LambdaIntrospectionBlockedError';
+
 import { existsSync } from 'node:fs';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { asCapturableServiceSdk } from '../../__test_assets__/asCapturableServiceSdk';
-import { genIntoTempDir } from '../../__test_assets__/genIntoTempDir';
-import { LambdaIntrospectionBlockedError } from '../../domain.objects/LambdaIntrospectionBlockedError';
 import { genServiceSdk } from './genServiceSdk';
 
 /**

@@ -1,5 +1,6 @@
+import type { LambdaEndpoint } from '@/src/domain.objects/LambdaEndpoint';
+
 import { createHash } from 'node:crypto';
-import type { LambdaEndpoint } from '../../../domain.objects/LambdaEndpoint';
 
 /**
  * .what = recursively sorts object keys for deterministic serialization

@@ -4,9 +4,10 @@ import { ConstraintError, getError, MalfunctionError } from 'helpful-errors';
 import { given, then, useThen, when } from 'test-fns';
 import { z } from 'zod';
 
-import { LambdaEndpointRefusedError } from '../../../domain.objects/LambdaEndpointRefusedError';
-import { asErrorFromPeerRefusal } from '../../lambdaEndpointWire/error/asErrorFromPeerRefusal';
-import { getIsConstraintError } from '../middleware/getIsConstraintError';
+import { LambdaEndpointRefusedError } from '@/src/domain.objects/LambdaEndpointRefusedError';
+import { getIsConstraintError } from '@/src/domain.operations/genLambdaEndpoint/middleware/getIsConstraintError';
+import { asErrorFromPeerRefusal } from '@/src/domain.operations/lambdaEndpointWire/error/asErrorFromPeerRefusal';
+
 // the LEAF, by its own name — a unit test reads the variant, never the family
 // (`rule.forbid.unqualified-variant-exports` — only the public surface composes)
 import {
@@ -1405,7 +1406,7 @@ describe('forAsk', () => {
         });
 
         return handler(
-          { at: '2026-10-03T00:00:00.000Z' },
+          { at: new Date('2026-10-03').toISOString() },
           createMockContext(),
         ).then(
           (answered: unknown) => ({ answered, rejected: null }),

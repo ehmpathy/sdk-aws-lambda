@@ -73,7 +73,7 @@ exports[`an api-gateway handler owns its own wire response given: [case5] a hand
     "content-type": "application/json",
   },
   "status": 400,
-  "text": "{"errorMessage":"BadRequestError: from is not a valid e164\\n\\n{\\n  \\"metadata\\": {\\n    \\"fieldAtFault\\": \\"from\\",\\n    \\"apiKeyUsed\\": \\"sk-should-not-be-in-metadata-0xc0ffee\\"\\n  }\\n}","errorType":"BadRequestError","causeMessage":"e164 wants a plus prefix","details":{"cause":{},"metadata":{"fieldAtFault":"from","apiKeyUsed":"sk-should-not-be-in-metadata-0xc0ffee"}}}",
+  "text": "{"errorMessage":"BadRequestError: from is not a valid e164\\n\\n{\\n  \\"metadata\\": {\\n    \\"fieldAtFault\\": \\"from\\",\\n    \\"apiKeyUsed\\": \\"fake-api-key-should-not-be-in-metadata-0xc0ffee\\"\\n  }\\n}","errorType":"BadRequestError","causeMessage":"e164 wants a plus prefix","details":{"cause":{},"metadata":{"fieldAtFault":"from","apiKeyUsed":"fake-api-key-should-not-be-in-metadata-0xc0ffee"}}}",
 }
 `;
 

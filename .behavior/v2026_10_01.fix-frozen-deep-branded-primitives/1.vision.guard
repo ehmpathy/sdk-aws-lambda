@@ -134,7 +134,7 @@ reviews:
     - slug: dimensional-decomposition
       run: $rhx review --repo bhrain --brain openrouter/deepseek/flash --mode hard --rules '.agent/repo=bhuild/role=behaver/briefs/practices/behavior.vision/rule.require.dimensional-decomposition.md' --refs '.agent/repo=bhuild/role=behaver/briefs/practices/behavior.vision/howto.experience.decompose.md' --refs '.agent/repo=bhuild/role=behaver/briefs/practices/behavior.vision/define.experience.md' --refs '.agent/repo=bhuild/role=behaver/briefs/practices/behavior.vision/define.experience._.axis=care.path=criti-vs-alter.md' --refs '.agent/repo=ehmpathy/role=architect/briefs/practices/domain.discovery/howto.dimensional-decomposition.md' --refs '$route/0.wish.md' --diffs since-main --paths-with '$route/1.vision.experience.dimensions.md' --paths-with '$route/1.vision.experience.case=_.md' --join intersect --conversation $conversation --output "$output"
       # scope narrowed to the two artifacts this rubric grades (the axes + the walked inventory).
-      # on all 9 vision files the brain call timed out (APIConnectionTimeoutError, 2026-10-02 03:23 utc)
+      # on all 9 vision files the brain call timed out (APIConnectionTimeoutError, 2026-10-02 [time])
       # brain: openrouter/deepseek/flash (rhachet-brains-openrouter@0.1.1), at the human's ask —
       # fireworks timed out on this lane again at i010
       budget: 3

@@ -2,7 +2,7 @@
 
 exports[`runLambdaEndpoint.onReferenced given: [case2] an endpoint that rejects a malformed uuid when: [t0] a valid event is run then: the whole success shape is pinned 1`] = `
 {
-  "seenAt": "2026-09-08T00:00:00.000Z",
+  "seenAt": "2026-09-08T[time]",
   "uuid": "11111111-1111-4111-8111-111111111111",
 }
 `;
@@ -55,7 +55,7 @@ exports[`runLambdaEndpoint.onReferenced given: [case3] an endpoint whose handler
 exports[`runLambdaEndpoint.onReferenced given: [case4] an endpoint given a wire-hostile event when: [t0] the event carries a Date then: the handler receives a STRING, as the wire would deliver 1`] = `
 {
   "event": {
-    "at": "2026-09-08T00:00:00.000Z",
+    "at": "2026-09-08T[time]",
   },
   "trail": {},
 }
@@ -73,7 +73,7 @@ exports[`runLambdaEndpoint.onReferenced given: [case4] an endpoint given a wire-
 exports[`runLambdaEndpoint.onReferenced given: [case4] an endpoint given a wire-hostile event when: [t3] the author reuses their event object after the run then: the strip COPIES — the author input is not mutated 1`] = `
 {
   "authorInputStillADate": true,
-  "authorInputValue": "2026-09-08T00:00:00.000Z",
+  "authorInputValue": "2026-09-08T[time]",
 }
 `;
 
@@ -99,7 +99,7 @@ exports[`runLambdaEndpoint.onReferenced given: [case4] an endpoint given a wire-
 
 exports[`runLambdaEndpoint.onReferenced given: [case4] an endpoint given a wire-hostile event when: [t5] the HANDLER returns a wire-hostile output then: the output is stripped too — the guard is two-directional 1`] = `
 {
-  "at": "2026-09-08T00:00:00.000Z",
+  "at": "2026-09-08T[time]",
 }
 `;
 
@@ -336,7 +336,7 @@ exports[`runLambdaEndpoint.onReferenced given: [case13] a callback-style handler
 
 exports[`runLambdaEndpoint.onReferenced given: [case13] a callback-style handler, from the incumbent when: [t2] a middy-wrapped endpoint is given then: it is NOT caught by the arity guard 1`] = `
 {
-  "seenAt": "2026-09-08T00:00:00.000Z",
+  "seenAt": "2026-09-08T[time]",
   "uuid": "11111111-1111-4111-8111-111111111111",
 }
 `;

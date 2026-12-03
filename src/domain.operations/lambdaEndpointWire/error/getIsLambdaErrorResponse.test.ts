@@ -3,8 +3,9 @@ import { given, then, when } from 'test-fns';
 import type {
   LambdaEndpointErrorResponseBodyAncient,
   LambdaEndpointErrorResponseBodyContemp,
-} from '../../../domain.objects/LambdaEndpointErrorResponseBody';
-import { LAMBDA_ENDPOINT_ERROR_SERDE_CONTEMP } from '../../../domain.objects/LambdaEndpointErrorResponseBody';
+} from '@/src/domain.objects/LambdaEndpointErrorResponseBody';
+import { LAMBDA_ENDPOINT_ERROR_SERDE_CONTEMP } from '@/src/domain.objects/LambdaEndpointErrorResponseBody';
+
 import type {
   LambdaErrorResponseAncient,
   LambdaErrorResponseContemp,

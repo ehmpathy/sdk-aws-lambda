@@ -1,0 +1,44 @@
+diff --git a/index.d.cts b/index.d.cts
+new file mode 100644
+index 0000000000000000000000000000000000000000..23afac806dacddf2d38e707102798d0bb84107bf
+--- /dev/null
++++ b/index.d.cts
+@@ -0,0 +1,15 @@
++import middy from '@middy/core'
++
++interface SerializerHandler {
++  regex: RegExp
++  serializer: (response: any) => string | { body: any, [key: string]: any }
++}
++
++interface Options {
++  serializers: SerializerHandler[]
++  defaultContentType?: string
++}
++
++declare function httpResponseSerializer (options?: Options): middy.MiddlewareObj
++
++export default httpResponseSerializer
+diff --git a/package.json b/package.json
+index 3d7335ead7e2aa8a12dba282dfeb055e81c6cdfa..af8e1e6330ab28492a6c2925f2acda0e8405eee5 100644
+--- a/package.json
++++ b/package.json
+@@ -19,7 +19,7 @@
+         "default": "./index.js"
+       },
+       "require": {
+-        "types": "./index.d.ts",
++        "types": "./index.d.cts",
+         "default": "./index.cjs"
+       }
+     }
+@@ -28,7 +28,8 @@
+   "files": [
+     "index.js",
+     "index.cjs",
+-    "index.d.ts"
++    "index.d.ts",
++    "index.d.cts"
+   ],
+   "scripts": {
+     "test": "npm run test:unit",

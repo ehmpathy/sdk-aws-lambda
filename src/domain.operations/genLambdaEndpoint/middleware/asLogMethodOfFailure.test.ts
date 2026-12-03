@@ -6,7 +6,8 @@ import {
 import { genContextLogTrail } from 'sdk-logs';
 import { given, then, when } from 'test-fns';
 
-import { LambdaEndpointRefusedError } from '../../../domain.objects/LambdaEndpointRefusedError';
+import { LambdaEndpointRefusedError } from '@/src/domain.objects/LambdaEndpointRefusedError';
+
 import { asLogMethodOfFailure } from './asLogMethodOfFailure';
 
 /**

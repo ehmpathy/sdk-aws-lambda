@@ -1,4 +1,5 @@
-import { isErrorLike } from '../error/isErrorLike';
+import { isErrorLike } from '@/src/domain.operations/runLambdaEndpoint/error/isErrorLike';
+
 import { asErrorTypeOfErrorLike } from './asErrorTypeOfErrorLike';
 
 /**

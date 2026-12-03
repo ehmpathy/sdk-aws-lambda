@@ -1,6 +1,7 @@
 import type { S3Event, S3EventRecord } from 'aws-lambda';
 
-import { AWS_REGION_SYNTHETIC } from '../../domain.objects/AwsIdentitySynthetic';
+import { AWS_REGION_SYNTHETIC } from '@/src/domain.objects/AwsIdentitySynthetic';
+
 import { AWS_EVENT_AT_ISO } from './asLambdaEvent.constants';
 
 /**

@@ -3,7 +3,8 @@ import type { ContextLogTrail } from 'sdk-logs';
 import type {
   LambdaEventSchemaSource,
   LambdaEventSchemaSourceName,
-} from '../../../../domain.objects/LambdaEventSchemaSource';
+} from '@/src/domain.objects/LambdaEventSchemaSource';
+
 import { getAllLambdaEventIds } from './getAllLambdaEventIds';
 
 /**

@@ -1,6 +1,7 @@
 import { withAssure } from 'type-fns';
 
-import type { ApiGatewayResponse } from '../../../domain.objects/ApiGatewayResponse';
+import type { ApiGatewayResponse } from '@/src/domain.objects/ApiGatewayResponse';
+
 import { getAllResponseOnwireKeysFound } from './getAllResponseOnwireKeysFound';
 
 /**

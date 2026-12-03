@@ -1,6 +1,6 @@
-import { TRAIL_EXID_HEADER } from '../../../domain.objects/TrailExidHeader';
-import { asHeadersWithoutKey } from '../../lambdaEndpointWire/frame/asHeadersWithoutKey';
-import { asTrailExidHeaders } from '../../lambdaEndpointWire/frame/asTrailExidHeaders';
+import { TRAIL_EXID_HEADER } from '@/src/domain.objects/TrailExidHeader';
+import { asHeadersWithoutKey } from '@/src/domain.operations/lambdaEndpointWire/frame/asHeadersWithoutKey';
+import { asTrailExidHeaders } from '@/src/domain.operations/lambdaEndpointWire/frame/asTrailExidHeaders';
 
 const CONTENT_TYPE_HEADER = 'content-type';
 

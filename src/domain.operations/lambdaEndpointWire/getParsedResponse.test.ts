@@ -6,15 +6,16 @@ import {
 } from 'helpful-errors';
 import { given, then, when } from 'test-fns';
 
-import { LambdaEndpointError } from '../../domain.objects/LambdaEndpointError';
-import { LAMBDA_ENDPOINT_ERROR_SERDE_CONTEMP } from '../../domain.objects/LambdaEndpointErrorResponseBody';
+import { LambdaEndpointError } from '@/src/domain.objects/LambdaEndpointError';
+import { LAMBDA_ENDPOINT_ERROR_SERDE_CONTEMP } from '@/src/domain.objects/LambdaEndpointErrorResponseBody';
 import {
   REFUSAL_DEFAULT,
   REFUSAL_PASSTHROUGH,
-} from '../../domain.objects/LambdaEndpointRefusal';
-import { LambdaEndpointRefusedError } from '../../domain.objects/LambdaEndpointRefusedError';
-import { asLambdaEndpoint } from '../asLambdaEndpoint/asLambdaEndpoint';
-import { getIsConstraintError } from '../genLambdaEndpoint/middleware/getIsConstraintError';
+} from '@/src/domain.objects/LambdaEndpointRefusal';
+import { LambdaEndpointRefusedError } from '@/src/domain.objects/LambdaEndpointRefusedError';
+import { asLambdaEndpoint } from '@/src/domain.operations/asLambdaEndpoint/asLambdaEndpoint';
+import { getIsConstraintError } from '@/src/domain.operations/genLambdaEndpoint/middleware/getIsConstraintError';
+
 import { getParsedResponse } from './getParsedResponse';
 
 const toPayload = (obj: unknown): Uint8Array =>

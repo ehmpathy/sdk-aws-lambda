@@ -40,7 +40,7 @@
  *     expected bytes on the page, where a reviewer reads them without a second file
  *
  *   .and each expected value is GROUNDED IN A RUN rather than guessed:
- *      — the five `arrivedAs` strings are measured by `__test_assets__/dobjInputHandler.test.ts`,
+ *      — the five `arrivedAs` strings are measured by `.test.assets/dobjInputHandler.test.ts`,
  *        which runs under the UNIT project and has no credential gate
  *      — the refusal's key set is measured by `forAsk.test.ts [case11][t1]`, whose
  *        recorded snapshot carries exactly `details` / `errorMessage` / `errorType` for this
@@ -52,7 +52,7 @@ import { asLambdaEndpointOutput, runLambdaEndpoint } from '../src/index';
 import {
   dobjInputContractSchema,
   handler,
-} from './__test_assets__/dobjInputHandler';
+} from './.test.assets/dobjInputHandler';
 
 /** .what = the wire shape a caller sends — plain objects, at every depth */
 const payloadOnWire = {
@@ -233,12 +233,15 @@ describe('a domain object at the input border arrives coerced, or is refused lou
        *    fixture's own declaration; the second is `getValidatedInput`, or `X.contract()` in
        *    `domain-objects` beneath it. a red `[case1]` alone names neither
        */
-      then('the input positions really do carry domain-object contracts', () => {
-        const parsed = dobjInputContractSchema.input.parse(payloadOnWire);
-        expect(Object.getPrototypeOf(parsed.surfer).constructor.name).toEqual(
-          'Surfer',
-        );
-      });
+      then(
+        'the input positions really do carry domain-object contracts',
+        () => {
+          const parsed = dobjInputContractSchema.input.parse(payloadOnWire);
+          expect(Object.getPrototypeOf(parsed.surfer).constructor.name).toEqual(
+            'Surfer',
+          );
+        },
+      );
     });
   });
 });

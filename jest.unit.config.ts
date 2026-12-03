@@ -9,42 +9,56 @@ process.env.TZ = 'UTC';
 // ensure tests run like on local machines, so snapshots are equal on local && cicd
 process.env.FORCE_COLOR = 'true';
 
+// this checkout's root as a regex, escaped: jest pastes `<rootDir>` into a pattern raw, so a `(` or
+// `+` in the path would break an anchor and let `.agent/` and `.temp/` suites run again
+const rootDirPattern = __dirname.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
 // https://jestjs.io/docs/configuration
 const config: Config = {
   verbose: true,
-  reporters: [['default', { summaryThreshold: 0 }]], // ensure we always get a failure summary at the bottom, to avoid the hunt
+  reporters: [
+    ['default', { summaryThreshold: 0 }], // ensure we always get a failure summary at the bottom, to avoid the hunt
+    ['test-fns/slowtest.reporter.jest', { slow: '10s', output: '.log/slowtest/unit.report.json' }],
+  ],
   testEnvironment: 'node',
   moduleFileExtensions: ['js', 'ts'],
-  moduleDirectories: ['node_modules', 'node_modules/.pnpm/node_modules'],
   moduleNameMapper: {
-    '^@src/(.*)$': '<rootDir>/src/$1',
+    '^@/(.*)$': '<rootDir>/$1',
   },
   transform: {
     '^.+\\.(t|j)sx?$': '@swc/jest',
   },
   transformIgnorePatterns: [
-    // transform esm-only modules (@middy is esm-only in v7+)
-    'node_modules/(?!(@middy|@middy/core|@middy/util|@middy/http-cors|@middy/http-json-body-parser|@middy/http-response-serializer|@middy/http-security-headers)/)',
+    // here's an example of how to ignore esm module transformation, when needed
+    // 'node_modules/(?!(@octokit|universal-user-agent|before-after-hook)/)',
   ],
-  extensionsToTreatAsEsm: ['.ts'],
   testMatch: [
     // note: order matters
-    '**/*.test.ts',
+    '**/*.test.ts', // also matches the `._.unit.test` kind seam
     '!**/*.acceptance.test.ts',
     '!**/*.integration.test.ts',
+    '!**/*.evaluation.test.ts',
+    '!**/*._.acpt.test.ts',
+    '!**/*._.intg.test.ts',
+    '!**/*._.eval.test.ts',
+    '!**/.agent/.actors/**', // rhachet host-local state; holds a scratch clone of this repo, whose suites are not ours
+    '!**/.agent/.cache/**',
     '!**/.yalc/**',
-    '!**/.agent/**',
-    // 🔴 `.log/` is where this repo's own test runner writes, and where a human drops a scratch
-    //    copy of a suite or a snapshot to diff it. it is gitignored, so a stray file there is
-    //    invisible to `git status` — yet jest walks it, loads any `*.test.ts` as a suite, and
-    //    pairs any `*.snap` against no test. both fail the run, LOCALLY ONLY and never in ci
-    '!**/.log/**',
   ],
-  // 🔴 `testMatch` keeps a stray suite out, never a stray `*.snap`: jest pairs snapshots against
-  //    the haste map, which walks every dir this list does not name. `.agent/` holds rmsafe's
-  //    trash, so a deleted snapshot reads as obsolete and fails the run — locally only
-  modulePathIgnorePatterns: ['<rootDir>/.agent/', '<rootDir>/.log/'],
+  // skip `.agent/` but for `.agent/repo=.this/`: rhachet roles, host-local clones, and the rmsafe trash
+  // live there; a test there would run as ours, and a snapshot there would read as obsolete (the haste
+  // map scans it). `.agent/repo=.this/` holds this repo's own skills and suites, so those run.
+  // skip `.temp/` too: scratch clones live there
+  testPathIgnorePatterns: ['/node_modules/', `${rootDirPattern}/\\.agent/(?!repo=\\.this(/|$))`, `${rootDirPattern}/\\.temp/`],
+  modulePathIgnorePatterns: [`${rootDirPattern}/\\.agent/(?!repo=\\.this(/|$))`, `${rootDirPattern}/\\.temp/`],
   setupFilesAfterEnv: ['./jest.unit.env.ts'],
+
+  // reclaim every temp dir genTempDir made this run (test-fns autoprune; needs test-fns >=1.16,
+  // the floor is 1.17). jest needs BOTH keys -- globalSetup stamps the run, globalTeardown reclaims
+  // its dirs. one key without the other stamps and never reclaims, a half-wired state test-fns itself
+  // detects + reports at runtime.
+  globalSetup: 'test-fns/autoprune.setup.jest',
+  globalTeardown: 'test-fns/autoprune.teardown.jest',
 
   // use 50% of threads to leave headroom for other processes
   maxWorkers: '50%', // https://stackoverflow.com/questions/71287710/why-does-jest-run-faster-with-maxworkers-50

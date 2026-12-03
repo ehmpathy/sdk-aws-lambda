@@ -1,7 +1,8 @@
 import { given, then, when } from 'test-fns';
 
-import type { LambdaEndpointDialect } from '../../../domain.objects/LambdaEndpointDialect';
-import { LAMBDA_ENDPOINT_ERROR_SERDE_CONTEMP } from '../../../domain.objects/LambdaEndpointErrorResponseBody';
+import type { LambdaEndpointDialect } from '@/src/domain.objects/LambdaEndpointDialect';
+import { LAMBDA_ENDPOINT_ERROR_SERDE_CONTEMP } from '@/src/domain.objects/LambdaEndpointErrorResponseBody';
+
 import { asLambdaEndpointOutput } from './asLambdaEndpointOutput';
 import type {
   LambdaEndpointErrorEnvelope,
@@ -9,6 +10,10 @@ import type {
   WireDelivered,
   WireStripped,
 } from './LambdaEndpointRunOutput';
+
+// date-only literals: no test here reads the time of day, so none is written
+const AT_ISO = new Date('2026-09-03').toISOString();
+const AT_ISO_LATER = new Date('2026-09-04').toISOString();
 
 /**
  * .what = the TYPE-LEVEL clamp on the dialect conditional
@@ -142,12 +147,12 @@ describe('LambdaEndpointRunOutput', () => {
     when('[t0] a Date sits at the top level', () => {
       then('it is typed as its iso string', () => {
         // 🔴 the clamp. under the un-repaired type this annotation reads `Date`
-        //    and the string literal fails the gate — which is the break it guards.
+        //    and the iso string fails the gate — which is the break it guards.
         const stripped: WireStripped<{ scheduledAt: Date }> = {
-          scheduledAt: '2026-09-03T14:00:00.000Z',
+          scheduledAt: AT_ISO,
         };
 
-        expect(stripped.scheduledAt).toEqual('2026-09-03T14:00:00.000Z');
+        expect(stripped.scheduledAt).toEqual(AT_ISO);
       });
 
       then('and a live Date is REFUSED, which is the half that bites', () => {
@@ -169,11 +174,11 @@ describe('LambdaEndpointRunOutput', () => {
           lesson: { bookedAt: Date };
           slots: { at: Date }[];
         }> = {
-          lesson: { bookedAt: '2026-09-03T14:00:00.000Z' },
-          slots: [{ at: '2026-09-03T15:00:00.000Z' }],
+          lesson: { bookedAt: AT_ISO },
+          slots: [{ at: AT_ISO_LATER }],
         };
 
-        expect(stripped.slots[0]!.at).toEqual('2026-09-03T15:00:00.000Z');
+        expect(stripped.slots[0]!.at).toEqual(AT_ISO_LATER);
       });
     });
 
@@ -245,10 +250,10 @@ describe('LambdaEndpointRunOutput', () => {
     when('[t1] the handler returns a value', () => {
       then('it inherits the wire strip — a Date is its iso string', () => {
         const delivered: WireDelivered<{ scheduledAt: Date }> = {
-          scheduledAt: '2026-09-03T14:00:00.000Z',
+          scheduledAt: AT_ISO,
         };
 
-        expect(delivered.scheduledAt).toEqual('2026-09-03T14:00:00.000Z');
+        expect(delivered.scheduledAt).toEqual(AT_ISO);
       });
     });
 

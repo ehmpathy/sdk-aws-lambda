@@ -10,28 +10,28 @@
  * 2. runs genServiceSdk against the real deployed svc-surf service
  * 3. verifies the generated resources reconstruct the dobj with metadata
  */
-import { mkdtemp, readFile, readdir, rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
 
 import { DeclaredAwsLambda, genDeclaredAwsLambdaCode } from 'declastruct-aws';
 import { genContextLogTrail } from 'sdk-logs';
 import { given, then, useBeforeAll, when } from 'test-fns';
 
+import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
 import { genServiceSdk } from '../src/index';
-import { getOneDeployContext } from './__test_assets__/getOneDeployContext';
+import { getOneDeployContext } from './.test.assets/getOneDeployContext';
 import {
   LAMBDA_DEPLOY_HOOK_BUDGET_MS,
   setLambdaLive,
-} from './__test_assets__/setLambdaLive';
-import { setLambdaRole } from './__test_assets__/setLambdaRole';
-import { setLambdaZip } from './__test_assets__/setLambdaZip';
+} from './.test.assets/setLambdaLive';
+import { setLambdaRole } from './.test.assets/setLambdaRole';
+import { setLambdaZip } from './.test.assets/setLambdaZip';
 
 const { log } = genContextLogTrail({ trail: null, env: null });
 
 const HANDLER_SOURCE = resolve(
   __dirname,
-  './__test_assets__/surfboardContractHandler.ts',
+  './.test.assets/surfboardContractHandler.ts',
 );
 const BUILD_DIR = resolve(__dirname, '../.build');
 const BUNDLE_NAME = 'surfboardContractHandler';
@@ -90,7 +90,9 @@ describe('e2e: deployed codegen (real fidelity)', () => {
     const names = await readdir(dir);
     const files = Object.fromEntries(
       await Promise.all(
-        names.map(async (n) => [n, await readFile(join(dir, n), 'utf-8')] as const),
+        names.map(
+          async (n) => [n, await readFile(join(dir, n), 'utf-8')] as const,
+        ),
       ),
     );
     return { dir, files };
@@ -112,7 +114,9 @@ describe('e2e: deployed codegen (real fidelity)', () => {
           'extends DomainEntity<SvcSurfSeaturtleSurfboard>',
         );
         // biome formats the generated file with single quotes
-        expect(resources).toContain(`public static primary = ['uuid'] as const;`);
+        expect(resources).toContain(
+          `public static primary = ['uuid'] as const;`,
+        );
         expect(resources).toContain(
           `public static unique = ['brand', 'length'] as const;`,
         );

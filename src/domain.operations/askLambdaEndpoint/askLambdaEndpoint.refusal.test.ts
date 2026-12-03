@@ -8,8 +8,9 @@ import { genContextLogTrail } from 'sdk-logs';
 import { createCache } from 'simple-in-memory-cache';
 import { getError, given, then, when } from 'test-fns';
 
-import { LambdaEndpointRefusedError } from '../../domain.objects/LambdaEndpointRefusedError';
-import { getIsConstraintError } from '../genLambdaEndpoint/middleware/getIsConstraintError';
+import { LambdaEndpointRefusedError } from '@/src/domain.objects/LambdaEndpointRefusedError';
+import { getIsConstraintError } from '@/src/domain.operations/genLambdaEndpoint/middleware/getIsConstraintError';
+
 import { askLambdaEndpoint } from './askLambdaEndpoint';
 
 /**

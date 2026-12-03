@@ -7,9 +7,10 @@ import {
 import { getError, given, then, useThen, when } from 'test-fns';
 import { z } from 'zod';
 
-import { asSqsEvent } from '../../../__test_assets__/asSqsEvent';
-import { asErrorFromPeerRefusal } from '../../lambdaEndpointWire/error/asErrorFromPeerRefusal';
-import { runLambdaEndpoint } from '../../runLambdaEndpoint/runLambdaEndpoint';
+import { asSqsEvent } from '@/src/.test.assets/asSqsEvent';
+import { asErrorFromPeerRefusal } from '@/src/domain.operations/lambdaEndpointWire/error/asErrorFromPeerRefusal';
+import { runLambdaEndpoint } from '@/src/domain.operations/runLambdaEndpoint/runLambdaEndpoint';
+
 import type { ForSqsPerRecordInput } from './genLambdaEndpoint.forSqs.perRecord';
 import { perRecord } from './genLambdaEndpoint.forSqs.perRecord';
 import type { SqsHeadersMerged, SqsHeadersOnwire } from './SqsEventDecoded';

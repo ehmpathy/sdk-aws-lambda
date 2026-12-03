@@ -2,7 +2,8 @@ import {
   LAMBDA_EVENT_SCHEMA_SOURCE_NAMES,
   type LambdaEventSchemaSource,
   type LambdaEventSchemaSourceName,
-} from '../../../domain.objects/LambdaEventSchemaSource';
+} from '@/src/domain.objects/LambdaEventSchemaSource';
+
 import { LAMBDA_EVENT_SCHEMA_SOURCE } from './setLambdaEventSchemaSource';
 
 /**

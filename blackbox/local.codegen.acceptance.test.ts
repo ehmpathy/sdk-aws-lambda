@@ -1,14 +1,13 @@
-import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-
 import type { LambdaClient } from '@aws-sdk/client-lambda';
 import { DomainEntity } from 'domain-objects';
 import { given, then, useBeforeAll, when } from 'test-fns';
 import { z } from 'zod';
 
-import { asCapturableServiceSdk } from '../src/__test_assets__/asCapturableServiceSdk';
-import { createInProcessLambdaHarness } from '../src/__test_assets__/createInProcessLambdaHarness';
+import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { asCapturableServiceSdk } from '../src/.test.assets/asCapturableServiceSdk';
+import { createInProcessLambdaHarness } from '../src/.test.assets/createInProcessLambdaHarness';
 import { gen } from '../src/contract/cli/gen';
 import { genLambdaEndpoint } from '../src/index';
 
@@ -75,14 +74,17 @@ describe('codegen (local)', () => {
         expect(mechanisms).toMatchSnapshot();
       });
 
-      then('the resources file matches snapshot (dobj capture, metadata, no schema)', () => {
-        const resources = scene.files['svcJobs.resources.ts'] ?? '';
-        // explicit assertions before snapshot
-        expect(resources).toContain('SvcJobsJob');
-        expect(resources).toContain('static primary');
-        expect(resources).not.toContain('static schema');
-        expect(resources).toMatchSnapshot();
-      });
+      then(
+        'the resources file matches snapshot (dobj capture, metadata, no schema)',
+        () => {
+          const resources = scene.files['svcJobs.resources.ts'] ?? '';
+          // explicit assertions before snapshot
+          expect(resources).toContain('SvcJobsJob');
+          expect(resources).toContain('static primary');
+          expect(resources).not.toContain('static schema');
+          expect(resources).toMatchSnapshot();
+        },
+      );
     });
   });
 
@@ -91,11 +93,23 @@ describe('codegen (local)', () => {
   // fully vibecheckable (arg-validation + the prep access gate)
   const CLI_ERROR_CASES = [
     { description: 'absent --for', argv: ['--into', 'd', '--env', 'prep'] },
-    { description: 'non-svc --for', argv: ['--for', 'jobs', '--into', 'd', '--env', 'prep'] },
-    { description: 'absent --into', argv: ['--for', 'svc-jobs', '--env', 'prep'] },
+    {
+      description: 'non-svc --for',
+      argv: ['--for', 'jobs', '--into', 'd', '--env', 'prep'],
+    },
+    {
+      description: 'absent --into',
+      argv: ['--for', 'svc-jobs', '--env', 'prep'],
+    },
     { description: 'absent --env', argv: ['--for', 'svc-jobs', '--into', 'd'] },
-    { description: 'bad --env', argv: ['--for', 'svc-jobs', '--into', 'd', '--env', 'sandbox'] },
-    { description: 'blocked outside prep (--env prod)', argv: ['--for', 'svc-jobs', '--into', '/tmp/x', '--env', 'prod'] },
+    {
+      description: 'bad --env',
+      argv: ['--for', 'svc-jobs', '--into', 'd', '--env', 'sandbox'],
+    },
+    {
+      description: 'blocked outside prep (--env prod)',
+      argv: ['--for', 'svc-jobs', '--into', '/tmp/x', '--env', 'prod'],
+    },
   ];
 
   given('[case2] cli error paths', () => {
@@ -205,37 +219,51 @@ describe('codegen (local)', () => {
       // .rule = rule.forbid.acceptance.mocks — transport-only fake: the aws sdk
       //         raises a CredentialsProviderError when creds are absent/expired
       send: jest.fn().mockImplementation(async () => {
-        const error = new Error('Could not load credentials from any providers');
+        const error = new Error(
+          'Could not load credentials from any providers',
+        );
         error.name = 'CredentialsProviderError';
         throw error;
       }),
     }) as unknown as LambdaClient;
 
   const CLI_POST_AWS_ERROR_CASES = [
-    { description: 'service not found (no endpoints)', sdk: asServiceNotFoundSdk },
-    { description: 'endpoint lacks introspection support', sdk: asNotSupportedSdk },
-    { description: 'dobj not capturable (schema-less)', sdk: asUncapturableSdk },
+    {
+      description: 'service not found (no endpoints)',
+      sdk: asServiceNotFoundSdk,
+    },
+    {
+      description: 'endpoint lacks introspection support',
+      sdk: asNotSupportedSdk,
+    },
+    {
+      description: 'dobj not capturable (schema-less)',
+      sdk: asUncapturableSdk,
+    },
     { description: 'absent aws credentials', sdk: asNoCredentialsSdk },
   ];
 
   given('[case3] cli post-AWS error paths', () => {
     CLI_POST_AWS_ERROR_CASES.map((thisCase, index) =>
       when(`[t${index}] ${thisCase.description}`, () => {
-        then('the cli exits 2 with a user-visible message (snapshot)', async () => {
-          const dir = await mkdtemp(join(tmpdir(), 'codegen-cli-err-'));
-          const result = await gen(
-            { argv: ['--for', 'svc-jobs', '--into', dir, '--env', 'prep'] },
-            { aws: { lambda: { sdk: thisCase.sdk() } } },
-          );
-          // explicit assertions before snapshot
-          expect(result.exit).toEqual(2);
-          expect(result.message).not.toBeNull();
-          expect(result).toMatchSnapshot();
-          // all-or-none invariant (uc.5/8/9): a failed run writes NO files — the
-          // target dir stays empty, so a broken/half sdk is never emitted
-          expect(await readdir(dir)).toEqual([]);
-          await rm(dir, { recursive: true, force: true });
-        });
+        then(
+          'the cli exits 2 with a user-visible message (snapshot)',
+          async () => {
+            const dir = await mkdtemp(join(tmpdir(), 'codegen-cli-err-'));
+            const result = await gen(
+              { argv: ['--for', 'svc-jobs', '--into', dir, '--env', 'prep'] },
+              { aws: { lambda: { sdk: thisCase.sdk() } } },
+            );
+            // explicit assertions before snapshot
+            expect(result.exit).toEqual(2);
+            expect(result.message).not.toBeNull();
+            expect(result).toMatchSnapshot();
+            // all-or-none invariant (uc.5/8/9): a failed run writes NO files — the
+            // target dir stays empty, so a broken/half sdk is never emitted
+            expect(await readdir(dir)).toEqual([]);
+            await rm(dir, { recursive: true, force: true });
+          },
+        );
       }),
     );
   });

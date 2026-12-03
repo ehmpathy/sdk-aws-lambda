@@ -1,4 +1,5 @@
-import { TRAIL_EXID_HEADER } from '../../../domain.objects/TrailExidHeader';
+import { TRAIL_EXID_HEADER } from '@/src/domain.objects/TrailExidHeader';
+
 import { isTrailExid } from './isTrailExid';
 
 /**

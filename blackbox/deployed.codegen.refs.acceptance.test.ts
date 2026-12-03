@@ -13,29 +13,29 @@
  * 3. runs genServiceSdk against the real deployed svc-trophy service
  * 4. verifies the generated resources reconstruct each ref with its generic
  */
-import { mkdtemp, readFile, readdir, rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
 
 import { DeclaredAwsLambda, genDeclaredAwsLambdaCode } from 'declastruct-aws';
 import { genContextLogTrail } from 'sdk-logs';
 import { given, then, useBeforeAll, useThen, when } from 'test-fns';
 
+import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
 import { genServiceSdk, getOneLambdaContract } from '../src/index';
-import { getOneDeployContext } from './__test_assets__/getOneDeployContext';
+import { getOneDeployContext } from './.test.assets/getOneDeployContext';
 import {
   LAMBDA_DEPLOY_BUDGET_MS,
   LAMBDA_DEPLOY_PREFLIGHT_BUDGET_MS,
   setLambdaLive,
-} from './__test_assets__/setLambdaLive';
-import { setLambdaRole } from './__test_assets__/setLambdaRole';
-import { setLambdaZip } from './__test_assets__/setLambdaZip';
+} from './.test.assets/setLambdaLive';
+import { setLambdaRole } from './.test.assets/setLambdaRole';
+import { setLambdaZip } from './.test.assets/setLambdaZip';
 
 const { log } = genContextLogTrail({ trail: null, env: null });
 
 const HANDLER_SOURCE = resolve(
   __dirname,
-  './__test_assets__/refTrophyHandlers.ts',
+  './.test.assets/refTrophyHandlers.ts',
 );
 const BUILD_DIR = resolve(__dirname, '../.build');
 const BUNDLE_NAME = 'refTrophyHandlers';
@@ -105,7 +105,9 @@ describe('e2e: deployed codegen refs (real fidelity)', () => {
     const names = await readdir(dir);
     const files = Object.fromEntries(
       await Promise.all(
-        names.map(async (n) => [n, await readFile(join(dir, n), 'utf-8')] as const),
+        names.map(
+          async (n) => [n, await readFile(join(dir, n), 'utf-8')] as const,
+        ),
       ),
     );
     return { dir, files };
@@ -202,60 +204,68 @@ describe('e2e: deployed codegen refs (real fidelity)', () => {
    *         the whole marker family
    */
   given('[case2] a direct consumer introspects the deployed trophy', () => {
-    when('[t0] getOneLambdaContract is called against the live getTrophy', () => {
-      const contract = useThen('returns the endpoint schema', async () =>
-        getOneLambdaContract(
-          { which: { service: SERVICE, function: 'getTrophy' } },
-          { log, env: { access: 'prep', region: REGION } },
-        ),
-      );
+    when(
+      '[t0] getOneLambdaContract is called against the live getTrophy',
+      () => {
+        const contract = useThen('returns the endpoint schema', async () =>
+          getOneLambdaContract(
+            { which: { service: SERVICE, function: 'getTrophy' } },
+            { log, env: { access: 'prep', region: REGION } },
+          ),
+        );
 
-      then('the output carries the x-domain-object pragma for SurfTrophy', () => {
-        const trophy = (
-          contract.output as {
-            properties?: { trophy?: { 'x-domain-object'?: { name?: string } } };
-          }
-        ).properties?.trophy;
-        expect(trophy).toBeDefined();
-        expect(trophy?.['x-domain-object']?.name).toEqual('SurfTrophy');
-      });
+        then(
+          'the output carries the x-domain-object pragma for SurfTrophy',
+          () => {
+            const trophy = (
+              contract.output as {
+                properties?: {
+                  trophy?: { 'x-domain-object'?: { name?: string } };
+                };
+              }
+            ).properties?.trophy;
+            expect(trophy).toBeDefined();
+            expect(trophy?.['x-domain-object']?.name).toEqual('SurfTrophy');
+          },
+        );
 
-      then('each ref field carries its x-domain-object-ref pragma', () => {
-        const fields = (
-          contract.output as {
-            properties?: {
-              trophy?: {
-                properties?: Record<
-                  string,
-                  { 'x-domain-object-ref'?: { of?: string; by?: string } }
-                >;
+        then('each ref field carries its x-domain-object-ref pragma', () => {
+          const fields = (
+            contract.output as {
+              properties?: {
+                trophy?: {
+                  properties?: Record<
+                    string,
+                    { 'x-domain-object-ref'?: { of?: string; by?: string } }
+                  >;
+                };
               };
-            };
-          }
-        ).properties?.trophy?.properties;
-        expect(fields).toBeDefined();
-        expect(fields?.rider?.['x-domain-object-ref']).toEqual({
-          of: 'Seaturtle',
-          by: 'primary',
+            }
+          ).properties?.trophy?.properties;
+          expect(fields).toBeDefined();
+          expect(fields?.rider?.['x-domain-object-ref']).toEqual({
+            of: 'Seaturtle',
+            by: 'primary',
+          });
+          expect(fields?.board?.['x-domain-object-ref']).toEqual({
+            of: 'Surfboard',
+            by: 'unique',
+          });
+          // .note = a BARE `.ref()` still carries a `by` — the pragma's `by` is required
+          //         and `'ref'` is its third legal value, the union of primary|unique
+          //         (`domain-objects/dist/manipulation/DomainObjectPragma.d.ts:83,114`).
+          //         an absent `by` was this test's own first guess, and the deployed
+          //         payload refuted it
+          expect(fields?.sponsor?.['x-domain-object-ref']).toEqual({
+            of: 'Sponsor',
+            by: 'ref',
+          });
         });
-        expect(fields?.board?.['x-domain-object-ref']).toEqual({
-          of: 'Surfboard',
-          by: 'unique',
-        });
-        // .note = a BARE `.ref()` still carries a `by` — the pragma's `by` is required
-        //         and `'ref'` is its third legal value, the union of primary|unique
-        //         (`domain-objects/dist/manipulation/DomainObjectPragma.d.ts:83,114`).
-        //         an absent `by` was this test's own first guess, and the deployed
-        //         payload refuted it
-        expect(fields?.sponsor?.['x-domain-object-ref']).toEqual({
-          of: 'Sponsor',
-          by: 'ref',
-        });
-      });
 
-      then('the published payload matches snapshot', () => {
-        expect(contract).toMatchSnapshot();
-      });
-    });
+        then('the published payload matches snapshot', () => {
+          expect(contract).toMatchSnapshot();
+        });
+      },
+    );
   });
 });

@@ -1,7 +1,8 @@
 import { getError, HelpfulError } from 'helpful-errors';
 import { given, then, when } from 'test-fns';
 
-import { asLambdaEndpoint } from '../domain.operations/asLambdaEndpoint/asLambdaEndpoint';
+import { asLambdaEndpoint } from '@/src/domain.operations/asLambdaEndpoint/asLambdaEndpoint';
+
 import { LambdaEndpointError } from './LambdaEndpointError';
 
 const exampleEndpoint = asLambdaEndpoint({

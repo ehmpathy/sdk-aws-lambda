@@ -2,11 +2,28 @@ import { ConstraintError, MalfunctionError } from 'helpful-errors';
 import { getError, given, then, useThen, when } from 'test-fns';
 import { z } from 'zod';
 
-import { LAMBDA_ENDPOINT_ERROR_SERDE_CONTEMP } from '../../domain.objects/LambdaEndpointErrorResponseBody';
-import { forAsk } from '../genLambdaEndpoint/genLambdaEndpoint.forAsk/genLambdaEndpoint.forAsk';
-import { getIsWrappedPayload } from '../lambdaEndpointWire/frame/getIsWrappedPayload';
+import { LAMBDA_ENDPOINT_ERROR_SERDE_CONTEMP } from '@/src/domain.objects/LambdaEndpointErrorResponseBody';
+import { forAsk } from '@/src/domain.operations/genLambdaEndpoint/genLambdaEndpoint.forAsk/genLambdaEndpoint.forAsk';
+import { getIsWrappedPayload } from '@/src/domain.operations/lambdaEndpointWire/frame/getIsWrappedPayload';
+
 import { asLambdaEndpointErrorEnvelopeContemp } from './dialect/isLambdaEndpointErrorEnvelope';
 import { onReferenced } from './runLambdaEndpoint.onReferenced';
+
+// a date-only literal: no test here reads the time of day, so none is written
+const SEEN_AT_ISO = new Date('2026-09-08').toISOString();
+
+/**
+ * .what = masks the clock of every iso stamp in a snapshot subject, date kept
+ * .why = a clock in a tracked file is refused by the timestamp hook. each test that
+ *        snapshots a stamp also asserts it against SEEN_AT_ISO, so the instant stays pinned
+ */
+const asClockMasked = <T>(subject: T): T =>
+  JSON.parse(
+    JSON.stringify(subject).replace(
+      /(\d{4}-\d{2}-\d{2})T\d{2}:\d{2}:\d{2}(\.\d+)?Z/g,
+      '$1T[time]',
+    ),
+  );
 
 /**
  * .what = an endpoint that echoes a uuid, and rejects a malformed one
@@ -20,7 +37,7 @@ const genEchoEndpoint = () =>
     },
     invoke: async ({ payload }) => ({
       uuid: payload.uuid,
-      seenAt: '2026-09-08T00:00:00.000Z',
+      seenAt: SEEN_AT_ISO,
     }),
   });
 
@@ -47,7 +64,8 @@ describe('runLambdaEndpoint.onReferenced', () => {
       //    `toMatchObject` reads ONE key, so a reshape that dropped `seenAt`
       //    or added a field passes it. every value here is a fixed fixture.
       then('the whole success shape is pinned', () => {
-        expect(result).toMatchSnapshot();
+        expect(result).toMatchObject({ seenAt: SEEN_AT_ISO });
+        expect(asClockMasked(result)).toMatchSnapshot();
       });
     });
 
@@ -281,17 +299,17 @@ describe('runLambdaEndpoint.onReferenced', () => {
         'the handler receives a STRING, as the wire would deliver',
         async () => {
           await onReferenced({
-            event: { at: new Date('2026-09-08T00:00:00.000Z') },
+            event: { at: new Date(SEEN_AT_ISO) },
             handler,
           });
 
           const payload = seen[0] as { event: { at: unknown } };
           expect(typeof payload.event.at).toEqual('string');
-          expect(payload.event.at).toEqual('2026-09-08T00:00:00.000Z');
+          expect(payload.event.at).toEqual(SEEN_AT_ISO);
 
           // the STRIPPED payload as the handler sees it — the wire-fidelity
           // claim in full, rather than one field of it
-          expect(payload).toMatchSnapshot();
+          expect(asClockMasked(payload)).toMatchSnapshot();
         },
       );
     });
@@ -359,7 +377,7 @@ describe('runLambdaEndpoint.onReferenced', () => {
 
     when('[t5] the HANDLER returns a wire-hostile output', () => {
       const handler = async () => ({
-        at: new Date('2026-09-08T00:00:00.000Z'),
+        at: new Date(SEEN_AT_ISO),
       });
 
       // 🔴 aws serializes the RESPONSE too, so an input-only strip would let a
@@ -373,7 +391,8 @@ describe('runLambdaEndpoint.onReferenced', () => {
           // the OUTPUT half of the two-directional guard, pinned as a value —
           // a `typeof` read passes on any string at all, so it could not
           // catch a strip that mangled the timestamp
-          expect(result).toMatchSnapshot();
+          expect((result as { at: unknown }).at).toEqual(SEEN_AT_ISO);
+          expect(asClockMasked(result)).toMatchSnapshot();
         },
       );
     });
@@ -382,17 +401,20 @@ describe('runLambdaEndpoint.onReferenced', () => {
       const handler = async () => ({ ok: true });
 
       then('the strip COPIES — the author input is not mutated', async () => {
-        const event = { at: new Date('2026-09-08T00:00:00.000Z') };
+        const event = { at: new Date(SEEN_AT_ISO) };
         await onReferenced({ event, handler });
         expect(event.at).toBeInstanceOf(Date);
 
         // masked: the claim is that the AUTHOR's object survived as a live
         // Date. a raw snapshot of a Date renders as its iso string, which is
         // exactly what a mutated (stripped) object would render as too.
-        expect({
-          authorInputStillADate: event.at instanceof Date,
-          authorInputValue: event.at.toISOString(),
-        }).toMatchSnapshot();
+        expect(event.at.toISOString()).toEqual(SEEN_AT_ISO);
+        expect(
+          asClockMasked({
+            authorInputStillADate: event.at instanceof Date,
+            authorInputValue: event.at.toISOString(),
+          }),
+        ).toMatchSnapshot();
       });
     });
 
@@ -854,7 +876,8 @@ describe('runLambdaEndpoint.onReferenced', () => {
         // 🔴 the false-positive clamp for 100% of real consumers. a one-key
         //    `toMatchObject` would pass on a refusal envelope that happened to
         //    carry a `uuid`; the whole-shape pin cannot.
-        expect(out).toMatchSnapshot();
+        expect(out).toMatchObject({ seenAt: SEEN_AT_ISO });
+        expect(asClockMasked(out)).toMatchSnapshot();
       });
     });
   });

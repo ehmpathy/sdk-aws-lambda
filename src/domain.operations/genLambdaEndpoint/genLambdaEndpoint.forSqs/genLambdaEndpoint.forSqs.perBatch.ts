@@ -5,11 +5,12 @@ import type { ContextLogTrail } from 'sdk-logs';
 import type { FrozenDeep } from 'type-fns';
 import type { ZodSchema } from 'zod';
 
-import type { ContextAwsLambdaServer } from '../../../domain.objects/ContextAwsLambdaServer';
-import { setHandlerTrailCarrier } from '../../lambdaEndpointWire/frame/setHandlerTrailCarrier';
-import { asContextLogTrail } from '../asContextLogTrail';
-import { setEventFrozen } from '../setEventFrozen';
-import type { TranslateLog } from '../TranslateLog';
+import type { ContextAwsLambdaServer } from '@/src/domain.objects/ContextAwsLambdaServer';
+import { asContextLogTrail } from '@/src/domain.operations/genLambdaEndpoint/asContextLogTrail';
+import { setEventFrozen } from '@/src/domain.operations/genLambdaEndpoint/setEventFrozen';
+import type { TranslateLog } from '@/src/domain.operations/genLambdaEndpoint/TranslateLog';
+import { setHandlerTrailCarrier } from '@/src/domain.operations/lambdaEndpointWire/frame/setHandlerTrailCarrier';
+
 import { asSqsBatchResponse } from './asSqsBatchResponse';
 import { asSqsEventDecoded } from './asSqsEventDecoded';
 import { DESERIALIZE_DEFAULT } from './asSqsRecordDecoded';

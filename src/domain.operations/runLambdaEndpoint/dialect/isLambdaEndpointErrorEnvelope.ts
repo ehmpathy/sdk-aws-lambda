@@ -3,8 +3,9 @@ import { ConstraintError } from 'helpful-errors';
 import type {
   LambdaEndpointErrorResponseBodyAncient,
   LambdaEndpointErrorResponseBodyContemp,
-} from '../../../domain.objects/LambdaEndpointErrorResponseBody';
-import { getIsContempErrorTagged } from '../../lambdaEndpointWire/error/getIsContempErrorTagged';
+} from '@/src/domain.objects/LambdaEndpointErrorResponseBody';
+import { getIsContempErrorTagged } from '@/src/domain.operations/lambdaEndpointWire/error/getIsContempErrorTagged';
+
 import type { LambdaEndpointErrorEnvelope } from './LambdaEndpointRunOutput';
 
 /**

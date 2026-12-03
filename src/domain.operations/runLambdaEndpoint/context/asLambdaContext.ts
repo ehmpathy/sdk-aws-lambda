@@ -4,7 +4,7 @@ import { ConstraintError } from 'helpful-errors';
 import {
   AWS_ACCOUNT_SYNTHETIC,
   AWS_REGION_SYNTHETIC,
-} from '../../../domain.objects/AwsIdentitySynthetic';
+} from '@/src/domain.objects/AwsIdentitySynthetic';
 
 /**
  * .what = the legacy callback signals, each a LOUD refusal
@@ -45,7 +45,7 @@ const refuseTheLegacyCallbackApi = (): never =>
  *
  * 🔴 .jest-free, deliberately
  *
- * this is the shipped twin of `__test_assets__/createTestContext`. that file's
+ * this is the shipped twin of `.test.assets/createTestContext`. that file's
  * peer export `createMockLog` calls `jest.fn()`, and `jest` is a devDependency
  * (`package.json`), so a shipped module that reached it would break a consumer's
  * install while this repo's own suite stayed green — the defect is invisible

@@ -3,8 +3,9 @@
 import { ConstraintError, MalfunctionError } from 'helpful-errors';
 import { type ContextLogTrail, genContextLogTrail } from 'sdk-logs';
 
-import type { ContextAwsLambdaCaller } from '../../domain.objects/ContextAwsLambdaCaller';
-import { genServiceSdk } from '../../domain.operations/genServiceSdk/genServiceSdk';
+import type { ContextAwsLambdaCaller } from '@/src/domain.objects/ContextAwsLambdaCaller';
+import { genServiceSdk } from '@/src/domain.operations/genServiceSdk/genServiceSdk';
+
 import { asGenArgs } from './asGenArgs';
 
 /**

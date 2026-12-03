@@ -1,6 +1,7 @@
 import type middy from '@middy/core';
 
-import type { TranslateLog } from '../TranslateLog';
+import type { TranslateLog } from '@/src/domain.operations/genLambdaEndpoint/TranslateLog';
+
 import { asContextTrailed } from './asContextTrailed';
 import { asLogMethodOfFailure } from './asLogMethodOfFailure';
 

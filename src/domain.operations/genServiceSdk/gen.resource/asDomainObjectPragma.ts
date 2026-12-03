@@ -1,7 +1,9 @@
 import type { DomainObjectKind, DomainObjectPragma } from 'domain-objects';
-import type { JSONSchema } from 'zod/v4/core/json-schema';
+import type { JSONSchema as JSONSchemaOfZod } from 'zod/v4/core';
 
-import type { DomainObjectCaptured } from '../../../domain.objects/DomainObjectCaptured';
+type JSONSchema = JSONSchemaOfZod.JSONSchema;
+
+import type { DomainObjectCaptured } from '@/src/domain.objects/DomainObjectCaptured';
 
 /**
  * .what = read the `x-domain-object` pragma off one json-schema node → a

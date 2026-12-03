@@ -312,7 +312,7 @@ describe('genTrailMiddleware', () => {
           { id: 1, name: 'alice' },
           { id: 2, name: 'bob' },
         ],
-        metadata: { version: '1.0', timestamp: '2026-01-01T00:00:00Z' },
+        metadata: { version: '1.0', timestamp: '2026-01-01' },
       },
       trail: { exid: 'exid:complex-data' },
     };

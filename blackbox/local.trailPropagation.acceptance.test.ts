@@ -17,8 +17,7 @@ describe('trail threading', () => {
       schema,
       invoke: async ({ event }, { log }) => {
         // extract exid from log.trail context
-        const exid =
-          log.trail?.exid ?? null;
+        const exid = log.trail?.exid ?? null;
         return { receivedExid: exid };
       },
     });
@@ -60,8 +59,7 @@ describe('trail threading', () => {
     const handler = genLambdaEndpoint.forAsk({
       schema,
       invoke: async ({ event }, { log }) => {
-        const exid = log.trail
-          ?.exid;
+        const exid = log.trail?.exid;
         return { hasExid: !!exid };
       },
     });
@@ -104,8 +102,7 @@ describe('trail threading', () => {
     const innerHandler = genLambdaEndpoint.forAsk({
       schema: innerSchema,
       invoke: async ({ event }, { log }) => {
-        const innerExid =
-          log.trail?.exid ?? null;
+        const innerExid = log.trail?.exid ?? null;
         return { processed: true, receivedExid: innerExid };
       },
     });
@@ -123,8 +120,7 @@ describe('trail threading', () => {
     const outerHandler = genLambdaEndpoint.forAsk({
       schema: outerSchema,
       invoke: async ({ payload }, { log }) => {
-        const outerExid =
-          log.trail?.exid ?? null;
+        const outerExid = log.trail?.exid ?? null;
 
         // invoke inner handler with same trail via wrapped format
         const innerResult = await innerHandler(

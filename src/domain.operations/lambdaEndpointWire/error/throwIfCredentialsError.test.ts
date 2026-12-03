@@ -1,7 +1,8 @@
 import { ConstraintError } from 'helpful-errors';
 import { getError, given, then, when } from 'test-fns';
 
-import { LambdaEndpointRefusedError } from '../../../domain.objects/LambdaEndpointRefusedError';
+import { LambdaEndpointRefusedError } from '@/src/domain.objects/LambdaEndpointRefusedError';
+
 import {
   getIsCredentialsError,
   throwIfCredentialsError,

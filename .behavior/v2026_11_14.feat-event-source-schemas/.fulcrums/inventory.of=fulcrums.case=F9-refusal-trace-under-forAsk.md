@@ -33,7 +33,7 @@ the wisher may prefer to scope it to event-source schemas only.
 
 ## .verdict
 
-**ruled B, narrowed** — director, 2026-11-14 12:5xZ. the warn line fires only when a schema built
+**ruled B, narrowed** — director, 2026-11-14 [time]. the warn line fires only when a schema built
 by `asLambdaEventSchema.*` refuses. every other `forAsk` caller keeps its current log level (debug
 only). the blueprint picks how `forAsk` tells an event-source schema apart (e.g. a mark the
 schema carries); no response changes in either case.

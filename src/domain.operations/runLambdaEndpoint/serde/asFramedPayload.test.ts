@@ -1,6 +1,7 @@
 import { given, then, when } from 'test-fns';
 
-import { getIsWrappedPayload } from '../../lambdaEndpointWire/frame/getIsWrappedPayload';
+import { getIsWrappedPayload } from '@/src/domain.operations/lambdaEndpointWire/frame/getIsWrappedPayload';
+
 import { asFramedPayload } from './asFramedPayload';
 
 describe('asFramedPayload', () => {

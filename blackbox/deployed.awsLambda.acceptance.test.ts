@@ -8,10 +8,10 @@
  * 3. invokes it via askLambdaEndpoint
  * 4. verifies trail propagation from caller to handler
  */
-import * as path from 'path';
 
 import { DeclaredAwsLambda, genDeclaredAwsLambdaCode } from 'declastruct-aws';
 import { ConstraintError, MalfunctionError } from 'helpful-errors';
+import * as path from 'path';
 import { genContextLogTrail } from 'sdk-logs';
 import { getError, given, then, useBeforeAll, useThen, when } from 'test-fns';
 import { z } from 'zod';
@@ -27,18 +27,18 @@ const genTestLog = (trail?: { exid: string; stack?: string[] }) =>
   });
 
 import { askLambdaEndpoint, runLambdaEndpoint } from '../src/index';
-import { getOneDeployContext } from './__test_assets__/getOneDeployContext';
+import { getOneDeployContext } from './.test.assets/getOneDeployContext';
 import {
   LAMBDA_DEPLOY_HOOK_BUDGET_MS,
   setLambdaLive,
-} from './__test_assets__/setLambdaLive';
-import { setLambdaRole } from './__test_assets__/setLambdaRole';
-import { setLambdaZip } from './__test_assets__/setLambdaZip';
+} from './.test.assets/setLambdaLive';
+import { setLambdaRole } from './.test.assets/setLambdaRole';
+import { setLambdaZip } from './.test.assets/setLambdaZip';
 
 // handler path relative to this test file
 const HANDLER_SOURCE = path.resolve(
   __dirname,
-  './__test_assets__/seaTurtleHandler.ts',
+  './.test.assets/seaTurtleHandler.ts',
 );
 const BUILD_DIR = path.resolve(__dirname, '../.build');
 const BUNDLE_NAME = 'seaTurtleHandler';
@@ -136,7 +136,10 @@ describe('e2e: deployed goSurf lambda with trail propagation', () => {
 
     // upsert it and block until the code the next invoke reads is THIS code
     console.log('deploy lambda...');
-    const lambdaDeployed = await setLambdaLive({ lambda, region: REGION }, context);
+    const lambdaDeployed = await setLambdaLive(
+      { lambda, region: REGION },
+      context,
+    );
     console.log('lambda live:', lambdaDeployed.name);
 
     // .note = the two active/updated waiters main had inline here now live INSIDE
@@ -177,7 +180,9 @@ describe('e2e: deployed goSurf lambda with trail propagation', () => {
 
       then('handler returns success with comment', () => {
         expect(result.success).toEqual(true);
-        expect(result.comment).toEqual('caught a longboard wave in the pacific');
+        expect(result.comment).toEqual(
+          'caught a longboard wave in the pacific',
+        );
       });
 
       then('response matches snapshot', () => {
@@ -218,14 +223,17 @@ describe('e2e: deployed goSurf lambda with trail propagation', () => {
       });
 
       then('handler returns correct comment', () => {
-        expect(result.comment).toEqual('caught a shortboard wave in the atlantic');
+        expect(result.comment).toEqual(
+          'caught a shortboard wave in the atlantic',
+        );
       });
     });
 
     when('[t2] invoked with invalid input', () => {
-      then('it throws a LambdaEndpointRefusedError that names the validation and the opt-in', async () => {
-        const error = await getError(
-          async () =>
+      then(
+        'it throws a LambdaEndpointRefusedError that names the validation and the opt-in',
+        async () => {
+          const error = await getError(async () =>
             askLambdaEndpoint<
               z.infer<typeof goSurfSchema.input>,
               z.infer<typeof goSurfSchema.output>
@@ -249,44 +257,44 @@ describe('e2e: deployed goSurf lambda with trail propagation', () => {
                 env: { access: 'prod', region: REGION },
               },
             ),
-        );
-        expect(error).toBeDefined();
-        expect(error.message).toContain('validation');
+          );
+          expect(error).toBeDefined();
+          expect(error.message).toContain('validation');
 
-        // this caller composed the bad event, so by default the refusal is its own malfunction
-        // (sdk-aws-lambda#77): the class, and the opt-in the message names
-        expect(error.name).toEqual('LambdaEndpointRefusedError');
-        expect(error.message).toContain("refusal: { as: 'ConstraintError' }");
+          // this caller composed the bad event, so by default the refusal is its own malfunction
+          // (sdk-aws-lambda#77): the class, and the opt-in the message names
+          expect(error.name).toEqual('LambdaEndpointRefusedError');
+          expect(error.message).toContain("refusal: { as: 'ConstraintError' }");
 
-        // a server fault to every consumer family: a 500, a failed invoke, a redrive
-        expect(error).toBeInstanceOf(MalfunctionError);
-        expect(error).not.toBeInstanceOf(ConstraintError);
+          // a server fault to every consumer family: a 500, a failed invoke, a redrive
+          expect(error).toBeInstanceOf(MalfunctionError);
+          expect(error).not.toBeInstanceOf(ConstraintError);
 
-        // snapshot the full error for contract visibility, as [t4] does
-        expect(asErrorSnapshot({ error })).toMatchSnapshot();
-      });
+          // snapshot the full error for contract visibility, as [t4] does
+          expect(asErrorSnapshot({ error })).toMatchSnapshot();
+        },
+      );
     });
 
     when('[t4] invoked with invalid input, on the pass-through opt', () => {
       then('the refusal surfaces as a ConstraintError', async () => {
-        const error = await getError(
-          async () =>
-            askLambdaEndpoint<
-              z.infer<typeof goSurfSchema.input>,
-              z.infer<typeof goSurfSchema.output>
-            >(
-              {
-                which: { service: 'svc-seaturtle', function: 'goSurf' },
-                // use type cast to bypass compile-time check, as [t2] does
-                event: { ocean: 'pacific', style: 'surfboard' as 'longboard' },
-                refusal: { as: 'ConstraintError' },
-              },
-              {
-                // pinned, so the snapshot holds no generated exid
-                ...genTestLog({ exid: 'exid:fixed-t4-passthrough' }),
-                env: { access: 'prod', region: REGION },
-              },
-            ),
+        const error = await getError(async () =>
+          askLambdaEndpoint<
+            z.infer<typeof goSurfSchema.input>,
+            z.infer<typeof goSurfSchema.output>
+          >(
+            {
+              which: { service: 'svc-seaturtle', function: 'goSurf' },
+              // use type cast to bypass compile-time check, as [t2] does
+              event: { ocean: 'pacific', style: 'surfboard' as 'longboard' },
+              refusal: { as: 'ConstraintError' },
+            },
+            {
+              // pinned, so the snapshot holds no generated exid
+              ...genTestLog({ exid: 'exid:fixed-t4-passthrough' }),
+              env: { access: 'prod', region: REGION },
+            },
+          ),
         );
 
         // this caller forwards its own caller's input, so the refusal is that caller's to fix
@@ -300,27 +308,26 @@ describe('e2e: deployed goSurf lambda with trail propagation', () => {
 
     when('[t3] invoked with a slug that was never deployed', () => {
       then('handler returns function not found error', async () => {
-        const error = await getError(
-          async () =>
-            askLambdaEndpoint<
-              z.infer<typeof goSurfSchema.input>,
-              z.infer<typeof goSurfSchema.output>
-            >(
-              {
-                which: {
-                  service: 'svc-seaturtle',
-                  function: 'nonexistentFunction',
-                },
-                event: {
-                  ocean: 'pacific',
-                  style: 'longboard',
-                },
+        const error = await getError(async () =>
+          askLambdaEndpoint<
+            z.infer<typeof goSurfSchema.input>,
+            z.infer<typeof goSurfSchema.output>
+          >(
+            {
+              which: {
+                service: 'svc-seaturtle',
+                function: 'nonexistentFunction',
               },
-              {
-                ...genTestLog(),
-                env: { access: 'prod', region: REGION },
+              event: {
+                ocean: 'pacific',
+                style: 'longboard',
               },
-            ),
+            },
+            {
+              ...genTestLog(),
+              env: { access: 'prod', region: REGION },
+            },
+          ),
         );
         expect(error).toBeDefined();
         // snapshot error for contract visibility
@@ -380,81 +387,84 @@ describe('e2e: deployed goSurf lambda with trail propagation', () => {
    * (`rule.require.experience-catalog-evolution`). `[case22]` is a free
    * feature-wide number.
    */
-  given('[case22] the same deployed lambda, through runLambdaEndpoint.onSerialized', () => {
-    when('[t4] run at the cloud locus with a valid event', () => {
-      const outcome = useThen('the invoke completes', async () => {
-        const startedAt = Date.now();
-        const output = await runLambdaEndpoint.onSerialized<
-          z.infer<typeof goSurfSchema.input>,
-          z.infer<typeof goSurfSchema.output>
-        >(
-          {
-            which: { service: 'svc-seaturtle', function: 'goSurf' },
-            event: { ocean: 'pacific', style: 'bodyboard' },
-            at: 'cloud',
-          },
-          {
-            // pinned so the snapshot below cannot permadiff on a generated exid
-            ...genTestLog({ exid: 'exid:onserialized-cloud-t4' }),
-            env: { access: 'prod', region: 'us-east-1' },
-          },
-        );
-        return { output, elapsedMs: Date.now() - startedAt };
+  given(
+    '[case22] the same deployed lambda, through runLambdaEndpoint.onSerialized',
+    () => {
+      when('[t4] run at the cloud locus with a valid event', () => {
+        const outcome = useThen('the invoke completes', async () => {
+          const startedAt = Date.now();
+          const output = await runLambdaEndpoint.onSerialized<
+            z.infer<typeof goSurfSchema.input>,
+            z.infer<typeof goSurfSchema.output>
+          >(
+            {
+              which: { service: 'svc-seaturtle', function: 'goSurf' },
+              event: { ocean: 'pacific', style: 'bodyboard' },
+              at: 'cloud',
+            },
+            {
+              // pinned so the snapshot below cannot permadiff on a generated exid
+              ...genTestLog({ exid: 'exid:onserialized-cloud-t4' }),
+              env: { access: 'prod', region: 'us-east-1' },
+            },
+          );
+          return { output, elapsedMs: Date.now() - startedAt };
+        });
+
+        then('the deployed handler answers over the real wire', () => {
+          expect(outcome.output.success).toEqual(true);
+          expect(outcome.output.comment).toEqual(
+            'caught a bodyboard wave in the pacific',
+          );
+        });
+
+        then('the caller-supplied trail reaches the deployed handler', () => {
+          expect(outcome.output.trailExid).toEqual(
+            'exid:onserialized-cloud-t4',
+          );
+        });
+
+        // ⇒ ledger row 1, in the half this test can actually settle.
+        //
+        //   the row asked for *"warm invoke under 1s, no IMDS fallback"* — two claims
+        //   with different owners. the IMDS fallback is THIS sdk's property: the
+        //   incumbent's aws-sdk v2 chain hangs ~90s with no sso support, and v3
+        //   does not — `runLambdaEndpoint.onSerialized.ts`, section *"what the move
+        //   off the incumbent buys"*.
+        //
+        //   ⚠️ this cited `onSerialized.ts:175-181` until i032, and that range had
+        //     never held the claim — it was the absent-event guard. a line citation
+        //     can be wrong on the day it is written and reads identical to a right
+        //     one, which is why the anchor above is a section rather than a range
+        //     (`.dream/v2026_09_10.repair.review-trail-citations-outlive-their-referent.md`).
+        //
+        // ⚠️ the sub-second half is AWS's property, never this sdk's, and an
+        //   assertion on it would measure lambda's cold-start weather in ci. so the
+        //   bound is deliberately loose: it disproves the 90s hang by an order of
+        //   magnitude and claims naught about an invoke SLA.
+        then('the credential chain never falls back to IMDS', () => {
+          expect(outcome.elapsedMs).toBeLessThan(30_000);
+        });
+
+        // ⇒ ledger row 4 — the CLOUD-locus snapshot. the local locus has had three
+        //   since `[t8]`; this is the shape a real caller receives off the wire.
+        then('the cloud-locus output matches snapshot', () => {
+          expect(outcome.output).toMatchSnapshot();
+        });
       });
 
-      then('the deployed handler answers over the real wire', () => {
-        expect(outcome.output.success).toEqual(true);
-        expect(outcome.output.comment).toEqual(
-          'caught a bodyboard wave in the pacific',
-        );
-      });
-
-      then('the caller-supplied trail reaches the deployed handler', () => {
-        expect(outcome.output.trailExid).toEqual('exid:onserialized-cloud-t4');
-      });
-
-      // ⇒ ledger row 1, in the half this test can actually settle.
-      //
-      //   the row asked for *"warm invoke under 1s, no IMDS fallback"* — two claims
-      //   with different owners. the IMDS fallback is THIS sdk's property: the
-      //   incumbent's aws-sdk v2 chain hangs ~90s with no sso support, and v3
-      //   does not — `runLambdaEndpoint.onSerialized.ts`, section *"what the move
-      //   off the incumbent buys"*.
-      //
-      //   ⚠️ this cited `onSerialized.ts:175-181` until i032, and that range had
-      //     never held the claim — it was the absent-event guard. a line citation
-      //     can be wrong on the day it is written and reads identical to a right
-      //     one, which is why the anchor above is a section rather than a range
-      //     (`.dream/v2026_09_10.repair.review-trail-citations-outlive-their-referent.md`).
-      //
-      // ⚠️ the sub-second half is AWS's property, never this sdk's, and an
-      //   assertion on it would measure lambda's cold-start weather in ci. so the
-      //   bound is deliberately loose: it disproves the 90s hang by an order of
-      //   magnitude and claims naught about an invoke SLA.
-      then('the credential chain never falls back to IMDS', () => {
-        expect(outcome.elapsedMs).toBeLessThan(30_000);
-      });
-
-      // ⇒ ledger row 4 — the CLOUD-locus snapshot. the local locus has had three
-      //   since `[t8]`; this is the shape a real caller receives off the wire.
-      then('the cloud-locus output matches snapshot', () => {
-        expect(outcome.output).toMatchSnapshot();
-      });
-    });
-
-    when('[t5] the deployed handler rejects the event', () => {
-      // ⇒ case=8's stance, proven at the locus that had only ever been argued.
-      //   the SERIALIZED boundary makes you a caller, so a constraint fault arrives
-      //   THROWN — where the same fault on `onReferenced` arrives as a returned
-      //   envelope (`define.lambda-endpoint-run-boundary`).
-      //
-      // 🔴 and the type says so before the runtime does: `onSerialized` returns
-      //   `Promise<WireDelivered<TOutput>>` and NOT a union, so there is no error arm
-      //   to narrow. `[t4]` above reads `.success` with no `asLambdaEndpointOutput`
-      //   call, and that asymmetry against `onReferenced` is the contract itself.
-      then('the constraint fault is THROWN, never returned', async () => {
-        const error = await getError(
-          async () =>
+      when('[t5] the deployed handler rejects the event', () => {
+        // ⇒ case=8's stance, proven at the locus that had only ever been argued.
+        //   the SERIALIZED boundary makes you a caller, so a constraint fault arrives
+        //   THROWN — where the same fault on `onReferenced` arrives as a returned
+        //   envelope (`define.lambda-endpoint-run-boundary`).
+        //
+        // 🔴 and the type says so before the runtime does: `onSerialized` returns
+        //   `Promise<WireDelivered<TOutput>>` and NOT a union, so there is no error arm
+        //   to narrow. `[t4]` above reads `.success` with no `asLambdaEndpointOutput`
+        //   call, and that asymmetry against `onReferenced` is the contract itself.
+        then('the constraint fault is THROWN, never returned', async () => {
+          const error = await getError(async () =>
             runLambdaEndpoint.onSerialized<
               z.infer<typeof goSurfSchema.input>,
               z.infer<typeof goSurfSchema.output>
@@ -470,28 +480,27 @@ describe('e2e: deployed goSurf lambda with trail propagation', () => {
                 env: { access: 'prod', region: 'us-east-1' },
               },
             ),
-        );
-        expect(error).toBeDefined();
-        expect(error.message).toContain('validation');
+          );
+          expect(error).toBeDefined();
+          expect(error.message).toContain('validation');
 
-        // snapshot the shape over the raw message, per the file's own
-        // `[t2]`/`[t3]` convention — the raw aws error text can embed the
-        // account id, which must never land in a committed snapshot
-        const errorSnapshot = {
-          name: error.name,
-          messageContainsValidation: error.message.includes('validation'),
-        };
-        expect(errorSnapshot).toMatchSnapshot();
+          // snapshot the shape over the raw message, per the file's own
+          // `[t2]`/`[t3]` convention — the raw aws error text can embed the
+          // account id, which must never land in a committed snapshot
+          const errorSnapshot = {
+            name: error.name,
+            messageContainsValidation: error.message.includes('validation'),
+          };
+          expect(errorSnapshot).toMatchSnapshot();
+        });
       });
-    });
 
-    // ⇒ ledger row 3 — an undeployed slug, over the real wire. `[t3]` proves this
-    //   through `askLambdaEndpoint`; the successor owed its own proof, since the two
-    //   compute the slug independently until row 6's three speakers collapse to one.
-    when('[t6] the slug names a function that was never deployed', () => {
-      then('it throws, rather than answers', async () => {
-        const error = await getError(
-          async () =>
+      // ⇒ ledger row 3 — an undeployed slug, over the real wire. `[t3]` proves this
+      //   through `askLambdaEndpoint`; the successor owed its own proof, since the two
+      //   compute the slug independently until row 6's three speakers collapse to one.
+      when('[t6] the slug names a function that was never deployed', () => {
+        then('it throws, rather than answers', async () => {
+          const error = await getError(async () =>
             runLambdaEndpoint.onSerialized<
               z.infer<typeof goSurfSchema.input>,
               z.infer<typeof goSurfSchema.output>
@@ -506,28 +515,29 @@ describe('e2e: deployed goSurf lambda with trail propagation', () => {
                 env: { access: 'prod', region: 'us-east-1' },
               },
             ),
-        );
-        expect(error).toBeDefined();
+          );
+          expect(error).toBeDefined();
 
-        // the slug is asserted rather than the error class, on purpose: the class is
-        // already clamped by unit tests, and what THIS test alone can prove is that
-        // the successor addressed the same wire name the incumbent does.
-        const named =
-          error.message.includes('svc-seaturtle-prod-neverDeployed') ||
-          error.message.includes('neverDeployed') ||
-          error.message.includes('not found') ||
-          error.message.includes('ResourceNotFoundException');
-        expect(named).toEqual(true);
+          // the slug is asserted rather than the error class, on purpose: the class is
+          // already clamped by unit tests, and what THIS test alone can prove is that
+          // the successor addressed the same wire name the incumbent does.
+          const named =
+            error.message.includes('svc-seaturtle-prod-neverDeployed') ||
+            error.message.includes('neverDeployed') ||
+            error.message.includes('not found') ||
+            error.message.includes('ResourceNotFoundException');
+          expect(named).toEqual(true);
 
-        // snapshot the shape over the raw message, per the file's own
-        // `[t2]`/`[t3]` convention — the raw aws error text can embed the
-        // account id, which must never land in a committed snapshot
-        const errorSnapshot = {
-          name: error.name,
-          messageContainsNotFound: named,
-        };
-        expect(errorSnapshot).toMatchSnapshot();
+          // snapshot the shape over the raw message, per the file's own
+          // `[t2]`/`[t3]` convention — the raw aws error text can embed the
+          // account id, which must never land in a committed snapshot
+          const errorSnapshot = {
+            name: error.name,
+            messageContainsNotFound: named,
+          };
+          expect(errorSnapshot).toMatchSnapshot();
+        });
       });
-    });
-  });
+    },
+  );
 });

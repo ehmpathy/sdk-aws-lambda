@@ -1,7 +1,8 @@
 import type middy from '@middy/core';
 import type { ZodSchema } from 'zod';
 
-import { getValidatedInput } from '../../middleware/getValidatedInput';
+import { getValidatedInput } from '@/src/domain.operations/genLambdaEndpoint/middleware/getValidatedInput';
+
 import { KEY_OF_ASK_EVENT_ONWIRE } from './genAskEventOnwireCaptureMiddleware';
 
 /**

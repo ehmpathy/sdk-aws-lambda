@@ -278,7 +278,7 @@ describe('[case1] the migrant swaps the import', () => {
        *        the root names the type with the primitive arm, never a stale twin of it
        */
       then('FrozenDeep is reachable from the root, and keeps a brand', () => {
-        const at = isIsoTimeStamp.assure('2026-10-01T12:00:00.000Z');
+        const at = isIsoTimeStamp.assure(new Date('2026-10-01').toISOString());
 
         const frozen: sdk.FrozenDeep<{ at: IsoTimeStamp }> = { at };
         const forwarded: IsoTimeStamp = frozen.at;

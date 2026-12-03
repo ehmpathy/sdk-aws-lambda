@@ -1,4 +1,4 @@
-import { TRAIL_EXID_HEADER } from '../../../domain.objects/TrailExidHeader';
+import { TRAIL_EXID_HEADER } from '@/src/domain.objects/TrailExidHeader';
 
 /**
  * .what = appends the trail header to a comma-separated list of allowed cors request headers

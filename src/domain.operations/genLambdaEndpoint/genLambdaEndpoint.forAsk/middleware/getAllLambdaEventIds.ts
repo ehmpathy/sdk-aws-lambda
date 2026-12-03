@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import type { LambdaEventSchemaSourceName } from '../../../../domain.objects/LambdaEventSchemaSource';
+import type { LambdaEventSchemaSourceName } from '@/src/domain.objects/LambdaEventSchemaSource';
 
 // the one path each source's ids sit at; every other key may be absent on a misrouted event
 const schemaOfSnsIds = z.object({

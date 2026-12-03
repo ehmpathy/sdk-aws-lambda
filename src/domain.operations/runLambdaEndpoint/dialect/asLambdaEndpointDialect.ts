@@ -1,6 +1,6 @@
 import { ConstraintError } from 'helpful-errors';
 
-import type { LambdaEndpointDialect } from '../../../domain.objects/LambdaEndpointDialect';
+import type { LambdaEndpointDialect } from '@/src/domain.objects/LambdaEndpointDialect';
 
 /**
  * .what = casts a declared `struct.payload` into a dialect, and refuses any value

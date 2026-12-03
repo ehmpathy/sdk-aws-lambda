@@ -1,12 +1,13 @@
 import type { SimpleInMemoryCache } from 'simple-in-memory-cache';
 import type { SimpleCache } from 'with-simple-cache';
 
-import { genLambdaSdk } from '../../access/sdks/lambda/genLambdaSdk';
-import type { ContextAwsLambdaCaller } from '../../domain.objects/ContextAwsLambdaCaller';
-import type { LambdaEndpointDialect } from '../../domain.objects/LambdaEndpointDialect';
-import type { LambdaEndpointRefusal } from '../../domain.objects/LambdaEndpointRefusal';
-import { asLambdaEndpoint } from '../asLambdaEndpoint/asLambdaEndpoint';
-import { getOneTrailExid } from '../lambdaEndpointWire/context/getOneTrailExid';
+import { genLambdaSdk } from '@/src/access/sdks/lambda/genLambdaSdk';
+import type { ContextAwsLambdaCaller } from '@/src/domain.objects/ContextAwsLambdaCaller';
+import type { LambdaEndpointDialect } from '@/src/domain.objects/LambdaEndpointDialect';
+import type { LambdaEndpointRefusal } from '@/src/domain.objects/LambdaEndpointRefusal';
+import { asLambdaEndpoint } from '@/src/domain.operations/asLambdaEndpoint/asLambdaEndpoint';
+import { getOneTrailExid } from '@/src/domain.operations/lambdaEndpointWire/context/getOneTrailExid';
+
 import { asAskLambdaCacheKeyOfRefusal } from './cache/asAskLambdaCacheKeyOfRefusal';
 import { asCachedExecutor } from './cache/asCachedExecutor';
 import { getAskLambdaCacheKey } from './cache/getAskLambdaCacheKey';

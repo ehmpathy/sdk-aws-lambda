@@ -318,14 +318,15 @@ describe('docblock examples', () => {
   given('[case9] the asLambdaEndpointOutput docblock', () => {
     when('[t0] its sample is run verbatim', () => {
       then('the success narrow reads the stripped field', async () => {
-        const event = { when: '2026-09-03T14:00:00.000Z' };
+        const scheduledAt = new Date('2026-09-03');
+        const event = { when: scheduledAt.toISOString() };
         const handler = async (payload: { event: { when: string } }) => ({
           scheduledAt: new Date(payload.event.when),
         });
 
         const res = await runLambdaEndpoint.onReferenced({ event, handler });
         expect(asLambdaEndpointOutput(res).scheduledAt).toEqual(
-          '2026-09-03T14:00:00.000Z',
+          scheduledAt.toISOString(),
         );
       });
     });
@@ -467,18 +468,17 @@ describe('docblock examples', () => {
     //    narrow too — `asLambdaEndpointOutput`. a bare `res.scheduledAt` is
     //    `TS2339`, and that is the majority case.
     when('[t2] case=4 — the outbound strip is asserted per-field', () => {
+      const when = new Date('2026-09-03').toISOString();
       const handlerDated = async (payload: { event: { when: string } }) => ({
         scheduledAt: new Date(payload.event.when),
       });
 
       then('the success narrow makes the field readable', async () => {
         const res = await runLambdaEndpoint.onReferenced({
-          event: { when: '2026-09-03T14:00:00.000Z' },
+          event: { when },
           handler: handlerDated,
         });
-        expect(asLambdaEndpointOutput(res).scheduledAt).toEqual(
-          '2026-09-03T14:00:00.000Z',
-        );
+        expect(asLambdaEndpointOutput(res).scheduledAt).toEqual(when);
       });
 
       // the narrow must INFER the output type, or it buys no more than a cast.
@@ -487,7 +487,7 @@ describe('docblock examples', () => {
         'and it infers the output type, with no dialect declared',
         async () => {
           const res = await runLambdaEndpoint.onReferenced({
-            event: { when: '2026-09-03T14:00:00.000Z' },
+            event: { when },
             handler: handlerDated,
           });
           // 🔴 the annotation reads `string` where the HANDLER declared `Date` —
@@ -505,7 +505,7 @@ describe('docblock examples', () => {
       //    a runtime assertion that could drift.
       then('and the type TELLS the truth about the strip', async () => {
         const res = await runLambdaEndpoint.onReferenced({
-          event: { when: '2026-09-03T14:00:00.000Z' },
+          event: { when },
           handler: handlerDated,
         });
         const out = asLambdaEndpointOutput(res);

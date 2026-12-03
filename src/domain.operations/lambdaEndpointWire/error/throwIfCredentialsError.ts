@@ -1,6 +1,6 @@
 import { HelpfulError } from 'helpful-errors';
 
-import { LambdaCredentialsAbsentError } from '../../../domain.objects/LambdaCredentialsAbsentError';
+import { LambdaCredentialsAbsentError } from '@/src/domain.objects/LambdaCredentialsAbsentError';
 
 /**
  * .what = decide whether an error is an aws sdk credentials failure, ANYWHERE in

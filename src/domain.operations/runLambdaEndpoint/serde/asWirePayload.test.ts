@@ -1,8 +1,12 @@
 import { given, then, when } from 'test-fns';
 
-import type { WireDelivered } from '../dialect/LambdaEndpointRunOutput';
+import type { WireDelivered } from '@/src/domain.operations/runLambdaEndpoint/dialect/LambdaEndpointRunOutput';
+
 import { asWirePayload } from './asWirePayload';
 import { asWireStripped } from './asWireStripped';
+
+// a date-only literal: no test here reads the time of day, so none is written
+const AT_ISO = new Date('2026-09-08').toISOString();
 
 /**
  * .what = reads the payload back the way `getParsedResponse` reads it
@@ -24,11 +28,9 @@ describe('asWirePayload', () => {
 
     when('[t1] a wire-hostile value is cast', () => {
       then('a Date arrives as the iso string json sends', () => {
-        expect(
-          asDecoded(
-            asWirePayload({ at: new Date('2026-09-08T00:00:00.000Z') }),
-          ),
-        ).toEqual({ at: '2026-09-08T00:00:00.000Z' });
+        expect(asDecoded(asWirePayload({ at: new Date(AT_ISO) }))).toEqual({
+          at: AT_ISO,
+        });
       });
     });
   });

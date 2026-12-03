@@ -5,8 +5,9 @@
 import type { LambdaClient } from '@aws-sdk/client-lambda';
 import { getError, given, then, when } from 'test-fns';
 
-import { LambdaEndpointError } from '../../../domain.objects/LambdaEndpointError';
-import { asLambdaEndpoint } from '../../asLambdaEndpoint/asLambdaEndpoint';
+import { LambdaEndpointError } from '@/src/domain.objects/LambdaEndpointError';
+import { asLambdaEndpoint } from '@/src/domain.operations/asLambdaEndpoint/asLambdaEndpoint';
+
 import { executeLambdaInvocation } from './executeLambdaInvocation';
 
 describe('executeLambdaInvocation', () => {

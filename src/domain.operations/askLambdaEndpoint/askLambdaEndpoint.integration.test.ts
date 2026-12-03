@@ -9,7 +9,8 @@
 import { genContextLogTrail } from 'sdk-logs';
 import { getError, given, then, useThen, when } from 'test-fns';
 
-import { LambdaEndpointError } from '../../domain.objects/LambdaEndpointError';
+import { LambdaEndpointError } from '@/src/domain.objects/LambdaEndpointError';
+
 import { askLambdaEndpoint } from './askLambdaEndpoint';
 
 /**

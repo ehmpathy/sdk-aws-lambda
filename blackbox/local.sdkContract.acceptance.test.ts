@@ -6,6 +6,8 @@ import { z } from 'zod';
 
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+// the WHOLE public surface, read as a key set — see `[case1][t1]`
+import * as sdk from '../src/index';
 import {
   asApiGatewayResponseSchema,
   askLambdaEndpoint,
@@ -25,12 +27,10 @@ import {
   LambdaEndpointError,
   runLambdaEndpoint,
 } from '../src/index';
-// the WHOLE public surface, read as a key set — see `[case1][t1]`
-import * as sdk from '../src/index';
 
 /**
  * .note = every referenced invoke goes through `runLambdaEndpoint.onReferenced` from the public
- *   barrel, never a private `__test_assets__` path — the ACTION must go through the contract
+ *   barrel, never a private `.test.assets` path — the ACTION must go through the contract
  *   (`rule.require.acceptance.blackbox`), and that util carries the wire-fidelity strip and the
  *   guards a consumer meets
  *
@@ -102,14 +102,17 @@ describe('sdk-aws-lambda', () => {
        *      would also pass if someone re-added a bare `forApiGateway` beside the family. only
        *      `[t1]` refuses that
        */
-      then('genLambdaEndpoint is a plain object whose keys are its variants', () => {
-        expect(typeof genLambdaEndpoint).toBe('object');
-        expect(Object.keys(genLambdaEndpoint).sort()).toEqual([
-          'forApiGateway',
-          'forAsk',
-          'forSqs',
-        ]);
-      });
+      then(
+        'genLambdaEndpoint is a plain object whose keys are its variants',
+        () => {
+          expect(typeof genLambdaEndpoint).toBe('object');
+          expect(Object.keys(genLambdaEndpoint).sort()).toEqual([
+            'forApiGateway',
+            'forAsk',
+            'forSqs',
+          ]);
+        },
+      );
 
       then('genLambdaEndpoint.forApiGateway rides on the family', () => {
         expect(typeof genLambdaEndpoint.forApiGateway).toBe('function');
@@ -199,21 +202,24 @@ describe('sdk-aws-lambda', () => {
         expect(exported.filter((key) => key.startsWith('for'))).toEqual([]);
       });
 
-      then('no MEMBER of the family — at any depth — sits beside it either', () => {
-        const exported = new Set(Object.keys(sdk));
+      then(
+        'no MEMBER of the family — at any depth — sits beside it either',
+        () => {
+          const exported = new Set(Object.keys(sdk));
 
-        /**
-         * .what = every reachable name under the family, the sub-family's leaves among them
-         * .why = a reader who adds a variant adds it HERE, on the object. so this list is
-         *        derived from the family itself rather than restated, and cannot go stale
-         */
-        const members = [
-          ...Object.keys(genLambdaEndpoint),
-          ...Object.keys(genLambdaEndpoint.forSqs),
-        ];
+          /**
+           * .what = every reachable name under the family, the sub-family's leaves among them
+           * .why = a reader who adds a variant adds it HERE, on the object. so this list is
+           *        derived from the family itself rather than restated, and cannot go stale
+           */
+          const members = [
+            ...Object.keys(genLambdaEndpoint),
+            ...Object.keys(genLambdaEndpoint.forSqs),
+          ];
 
-        expect(members.filter((member) => exported.has(member))).toEqual([]);
-      });
+          expect(members.filter((member) => exported.has(member))).toEqual([]);
+        },
+      );
     });
   });
 
@@ -325,14 +331,17 @@ describe('sdk-aws-lambda', () => {
         }),
       });
 
-      then('it throws UnexpectedCodePathError with validation details', async () => {
-        const error = await getError(
-          async () => badOutputHandler({ name: 'test' }, mockContext),
-        );
-        expect(error).toBeInstanceOf(Error);
-        expect(error.message).toContain('output validation failed');
-        expect(error.message).toMatchSnapshot();
-      });
+      then(
+        'it throws UnexpectedCodePathError with validation details',
+        async () => {
+          const error = await getError(async () =>
+            badOutputHandler({ name: 'test' }, mockContext),
+          );
+          expect(error).toBeInstanceOf(Error);
+          expect(error.message).toContain('output validation failed');
+          expect(error.message).toMatchSnapshot();
+        },
+      );
     });
   });
 
@@ -448,9 +457,7 @@ describe('sdk-aws-lambda', () => {
       schema,
       invoke: async ({ payload }, { log }) => ({
         echo: payload.message,
-        exid:
-          log.trail?.exid ??
-          'no-exid',
+        exid: log.trail?.exid ?? 'no-exid',
       }),
     });
 
@@ -531,9 +538,7 @@ describe('sdk-aws-lambda', () => {
       schema,
       invoke: async ({ payload }, { log }) => ({
         echo: payload.message,
-        exid:
-          log.trail?.exid ??
-          'no-exid',
+        exid: log.trail?.exid ?? 'no-exid',
       }),
     });
 
@@ -583,8 +588,7 @@ describe('sdk-aws-lambda', () => {
       invoke: async ({ payload }, { log }) => ({
         receivedTrail: payload.trail,
         receivedDestination: payload.destination,
-        exidGenerated:
-          log.trail?.exid?.startsWith('exid:') ?? false,
+        exidGenerated: log.trail?.exid?.startsWith('exid:') ?? false,
       }),
     });
 
@@ -646,8 +650,7 @@ describe('sdk-aws-lambda', () => {
       schema,
       invoke: async ({ payload }, { log }) => ({
         processedCount: payload.Records.length,
-        exidGenerated:
-          log.trail?.exid?.startsWith('exid:') ?? false,
+        exidGenerated: log.trail?.exid?.startsWith('exid:') ?? false,
       }),
     });
 
@@ -702,8 +705,7 @@ describe('sdk-aws-lambda', () => {
       schema,
       invoke: async ({ payload }, { log }) => ({
         receivedKeys: Object.keys(payload),
-        exidGenerated:
-          log.trail?.exid?.startsWith('exid:') ?? false,
+        exidGenerated: log.trail?.exid?.startsWith('exid:') ?? false,
       }),
     });
 
@@ -774,93 +776,103 @@ describe('sdk-aws-lambda', () => {
    * this block's real subject. `[case19]` is a free feature-wide number
    * (`rule.require.experience-catalog-evolution`).
    */
-  given('[case19] an sqs event, built by the factory and run through the endpoint', () => {
-    const task = { jobUuid: 'job-abc', kind: 'notify' as const };
+  given(
+    '[case19] an sqs event, built by the factory and run through the endpoint',
+    () => {
+      const task = { jobUuid: 'job-abc', kind: 'notify' as const };
 
-    // a CONSUMER-shaped handler — it reads `Records`, which is what an sqs source
-    // delivers. this is the endpoint kind the sqs source selects
-    // (`define.lambda-event-source`), never an ask-endpoint.
-    const handler = async (event: {
-      Records: { body: string; messageId: string }[];
-    }): Promise<{ bodies: unknown[]; messageIds: string[]; count: number }> => ({
-      bodies: event.Records.map((record) => JSON.parse(record.body)),
-      messageIds: event.Records.map((record) => record.messageId),
-      count: event.Records.length,
-    });
+      // a CONSUMER-shaped handler — it reads `Records`, which is what an sqs source
+      // delivers. this is the endpoint kind the sqs source selects
+      // (`define.lambda-event-source`), never an ask-endpoint.
+      const handler = async (event: {
+        Records: { body: string; messageId: string }[];
+      }): Promise<{
+        bodies: unknown[];
+        messageIds: string[];
+        count: number;
+      }> => ({
+        bodies: event.Records.map((record) => JSON.parse(record.body)),
+        messageIds: event.Records.map((record) => record.messageId),
+        count: event.Records.length,
+      });
 
-    when('[t0] the factory-built event crosses the referenced boundary', () => {
-      const result = useThen('the handler completes', async () =>
-        asLambdaEndpointOutput(
-          await runLambdaEndpoint.onReferenced({
-            handler,
-            // the ancient dialect, because an sqs envelope IS the event — a
-            // consumer handler is never handed a `{ event, trail }` wrapper by aws
-            //
-            // ✅ bite-probed: flip this to `'contemp'` and all three assertions of
-            //    [t0] go red — the wrapper hides `Records` from the handler. that is
-            //    the exact defect that bit nine migrated blackbox sites at i013, and
-            //    it is why this clamp is on the COMPOSITION rather than the factory.
-            struct: { payload: 'ancient' },
-            event: asLambdaEvent.fromSqs({
-              messages: [JSON.stringify(task)],
-            }),
-          }),
-        ),
+      when(
+        '[t0] the factory-built event crosses the referenced boundary',
+        () => {
+          const result = useThen('the handler completes', async () =>
+            asLambdaEndpointOutput(
+              await runLambdaEndpoint.onReferenced({
+                handler,
+                // the ancient dialect, because an sqs envelope IS the event — a
+                // consumer handler is never handed a `{ event, trail }` wrapper by aws
+                //
+                // ✅ bite-probed: flip this to `'contemp'` and all three assertions of
+                //    [t0] go red — the wrapper hides `Records` from the handler. that is
+                //    the exact defect that bit nine migrated blackbox sites at i013, and
+                //    it is why this clamp is on the COMPOSITION rather than the factory.
+                struct: { payload: 'ancient' },
+                event: asLambdaEvent.fromSqs({
+                  messages: [JSON.stringify(task)],
+                }),
+              }),
+            ),
+          );
+
+          then('the payload survives the round trip intact', () => {
+            expect(result.bodies).toEqual([task]);
+          });
+
+          // ⇒ the composition claim, stated as an assertion rather than as prose:
+          //   every field the factory emits must be json-representable, or the strip
+          //   would drop it before the handler sees it.
+          then('the factory emits a wire-crossable envelope', () => {
+            expect(result.count).toEqual(1);
+            expect(result.messageIds).toHaveLength(1);
+            expect(typeof result.messageIds[0]).toEqual('string');
+          });
+
+          // the factory's messageId carries real v4 entropy, so the journey is
+          // masked before it is pinned — see `asSnapshottable` above
+          then('the journey output matches snapshot', () => {
+            expect(asSnapshottable(result)).toMatchSnapshot();
+          });
+        },
       );
 
-      then('the payload survives the round trip intact', () => {
-        expect(result.bodies).toEqual([task]);
-      });
-
-      // ⇒ the composition claim, stated as an assertion rather than as prose:
-      //   every field the factory emits must be json-representable, or the strip
-      //   would drop it before the handler sees it.
-      then('the factory emits a wire-crossable envelope', () => {
-        expect(result.count).toEqual(1);
-        expect(result.messageIds).toHaveLength(1);
-        expect(typeof result.messageIds[0]).toEqual('string');
-      });
-
-      // the factory's messageId carries real v4 entropy, so the journey is
-      // masked before it is pinned — see `asSnapshottable` above
-      then('the journey output matches snapshot', () => {
-        expect(asSnapshottable(result)).toMatchSnapshot();
-      });
-    });
-
-    when('[t1] the factory builds a batch', () => {
-      const result = useThen('the handler completes', async () =>
-        asLambdaEndpointOutput(
-          await runLambdaEndpoint.onReferenced({
-            handler,
-            struct: { payload: 'ancient' },
-            event: asLambdaEvent.fromSqs({
-              messages: [
-                JSON.stringify(task),
-                JSON.stringify({ ...task, kind: 'digest' }),
-              ],
+      when('[t1] the factory builds a batch', () => {
+        const result = useThen('the handler completes', async () =>
+          asLambdaEndpointOutput(
+            await runLambdaEndpoint.onReferenced({
+              handler,
+              struct: { payload: 'ancient' },
+              event: asLambdaEvent.fromSqs({
+                messages: [
+                  JSON.stringify(task),
+                  JSON.stringify({ ...task, kind: 'digest' }),
+                ],
+              }),
             }),
-          }),
-        ),
-      );
+          ),
+        );
 
-      then('every record reaches the handler, in order', () => {
-        expect(result.count).toEqual(2);
-        expect(result.bodies).toEqual([task, { ...task, kind: 'digest' }]);
-      });
+        then('every record reaches the handler, in order', () => {
+          expect(result.count).toEqual(2);
+          expect(result.bodies).toEqual([task, { ...task, kind: 'digest' }]);
+        });
 
-      // aws gives each record a distinct messageId; a factory that reused one
-      // would let a de-dupe bug pass unnoticed in every consumer that tests here.
-      then('each record carries a distinct messageId', () => {
-        expect(new Set(result.messageIds).size).toEqual(2);
-      });
+        // aws gives each record a distinct messageId; a factory that reused one
+        // would let a de-dupe bug pass unnoticed in every consumer that tests here.
+        then('each record carries a distinct messageId', () => {
+          expect(new Set(result.messageIds).size).toEqual(2);
+        });
 
-      // the mask is index-keyed, so the two ids stay distinct in the snapshot
-      then('the journey output matches snapshot', () => {
-        expect(asSnapshottable(result)).toMatchSnapshot();
+        // the mask is index-keyed, so the two ids stay distinct in the snapshot
+        then('the journey output matches snapshot', () => {
+          expect(asSnapshottable(result)).toMatchSnapshot();
+        });
       });
-    });
-  });
+    },
+  );
 
   /**
    * .what = the api-gateway factory, composed through the PUBLIC referenced boundary
@@ -1145,8 +1157,7 @@ describe('sdk-aws-lambda', () => {
             // masked to class alone — no exid is pinned on this call, so the
             // raw envelope's message would carry a freshly-generated one
             expect({
-              class: asLambdaEndpointErrorEnvelopeContemp(envelope).error
-                .class,
+              class: asLambdaEndpointErrorEnvelopeContemp(envelope).error.class,
               ancientNarrowThrows: (() => {
                 try {
                   asLambdaEndpointErrorEnvelopeAncient(envelope);
@@ -1162,202 +1173,214 @@ describe('sdk-aws-lambda', () => {
     );
   });
 
-  given('[case11] a handler this util cannot run, met at the LOCAL locus', () => {
-    /**
-     * .what = provisions a temp repo with a serverless.yml and a real handler file
-     * .why = the local locus reads a serverless.yml off disk, so a hermetic test
-     *        must supply one (`rule.require.hermetic-tests`)
-     *
-     * .note = this is the `genLocalRepo` shape from
-     *   `runLambdaEndpoint.onSerialized.integration.test.ts`. it is a SECOND copy
-     *   rather than a lift — two usages is the wet side of
-     *   `rule.prefer.wet-over-dry`, and a lift into `src/__test_assets__` would
-     *   hand a blackbox suite an internal it does not otherwise need.
-     */
-    const genLocalRepo = (input: {
-      service: string;
-      function: string;
-      handlerSource: string;
-    }): string => {
-      const dir = genTempDir({ slug: 'sdk-contract-local-locus' });
-      writeFileSync(join(dir, 'package.json'), JSON.stringify({ name: 'temp' }));
-      writeFileSync(
-        join(dir, 'serverless.yml'),
-        [
-          `service: ${input.service}`,
-          'functions:',
-          `  ${input.function}:`,
-          `    handler: handler.${input.function}`,
-        ].join('\n'),
-      );
-      writeFileSync(join(dir, 'handler.js'), input.handlerSource);
-      return dir;
-    };
+  given(
+    '[case11] a handler this util cannot run, met at the LOCAL locus',
+    () => {
+      /**
+       * .what = provisions a temp repo with a serverless.yml and a real handler file
+       * .why = the local locus reads a serverless.yml off disk, so a hermetic test
+       *        must supply one (`rule.require.hermetic-tests`)
+       *
+       * .note = this is the `genLocalRepo` shape from
+       *   `runLambdaEndpoint.onSerialized.integration.test.ts`. it is a SECOND copy
+       *   rather than a lift — two usages is the wet side of
+       *   `rule.prefer.wet-over-dry`, and a lift into `src/.test.assets` would
+       *   hand a blackbox suite an internal it does not otherwise need.
+       */
+      const genLocalRepo = (input: {
+        service: string;
+        function: string;
+        handlerSource: string;
+      }): string => {
+        const dir = genTempDir({ slug: 'sdk-contract-local-locus' });
+        writeFileSync(
+          join(dir, 'package.json'),
+          JSON.stringify({ name: 'temp' }),
+        );
+        writeFileSync(
+          join(dir, 'serverless.yml'),
+          [
+            `service: ${input.service}`,
+            'functions:',
+            `  ${input.function}:`,
+            `    handler: handler.${input.function}`,
+          ].join('\n'),
+        );
+        writeFileSync(join(dir, 'handler.js'), input.handlerSource);
+        return dir;
+      };
 
-    const CONTEXT = {
-      ...genContextLogTrail({ trail: null, env: null }),
-      env: { access: 'test' as const },
-    };
+      const CONTEXT = {
+        ...genContextLogTrail({ trail: null, env: null }),
+        env: { access: 'test' as const },
+      };
 
-    when('[t0] the serverless.yml points at a CALLBACK-style handler', () => {
-      // 🔴 the migrant's shape. `getOneHandlerFromServerlessYml` checks
-      //    `typeof handler === 'function'` and never arity, so a callback handler
-      //    passes the lookup and is refused by the arity guard one step later.
-      //
-      // ⚠️ .why the error is WRAPPED in a plain object rather than returned bare
-      //
-      //  `useThen` hands back a proxy whose target is filled by
-      //  `Object.assign(drawer, toolbox)` (`test-fns/useThen.js`), and
-      //  `Object.assign` copies own ENUMERABLE properties only. an `Error` keeps
-      //  `message`, `stack`, and `metadata` off that list, so a bare
-      //  `useThen(…, () => getError(…))` yields a plain `{}`:
-      //
-      //  | assertion | on the bare proxy |
-      //  |---|---|
-      //  | `toBeInstanceOf(ConstraintError)` | ✕ `Received constructor: Object` |
-      //  | `metadata.hint` | ✕ `undefined` |
-      //
-      //  ⇒ measured — all five assertions of this block went red that way. the
-      //    wrap puts the error at `caught.error`, a plain-object key that
-      //    `Object.assign` does copy, so the reference survives whole.
-      const caught = useThen('the run is refused', async () => ({
-        error: await getError(
-          runLambdaEndpoint.onSerialized(
-            {
-              which: { service: 'svc-example', function: 'goSurf' },
-              event: { ocean: 'pacific' },
-              at: 'local',
-              from: genLocalRepo({
-                service: 'svc-example',
-                function: 'goSurf',
-                handlerSource:
-                  'exports.goSurf = function (event, context, callback) { callback(null, {}); };',
-              }),
-            },
-            CONTEXT,
+      when('[t0] the serverless.yml points at a CALLBACK-style handler', () => {
+        // 🔴 the migrant's shape. `getOneHandlerFromServerlessYml` checks
+        //    `typeof handler === 'function'` and never arity, so a callback handler
+        //    passes the lookup and is refused by the arity guard one step later.
+        //
+        // ⚠️ .why the error is WRAPPED in a plain object rather than returned bare
+        //
+        //  `useThen` hands back a proxy whose target is filled by
+        //  `Object.assign(drawer, toolbox)` (`test-fns/useThen.js`), and
+        //  `Object.assign` copies own ENUMERABLE properties only. an `Error` keeps
+        //  `message`, `stack`, and `metadata` off that list, so a bare
+        //  `useThen(…, () => getError(…))` yields a plain `{}`:
+        //
+        //  | assertion | on the bare proxy |
+        //  |---|---|
+        //  | `toBeInstanceOf(ConstraintError)` | ✕ `Received constructor: Object` |
+        //  | `metadata.hint` | ✕ `undefined` |
+        //
+        //  ⇒ measured — all five assertions of this block went red that way. the
+        //    wrap puts the error at `caught.error`, a plain-object key that
+        //    `Object.assign` does copy, so the reference survives whole.
+        const caught = useThen('the run is refused', async () => ({
+          error: await getError(
+            runLambdaEndpoint.onSerialized(
+              {
+                which: { service: 'svc-example', function: 'goSurf' },
+                event: { ocean: 'pacific' },
+                at: 'local',
+                from: genLocalRepo({
+                  service: 'svc-example',
+                  function: 'goSurf',
+                  handlerSource:
+                    'exports.goSurf = function (event, context, callback) { callback(null, {}); };',
+                }),
+              },
+              CONTEXT,
+            ),
           ),
-        ),
-      }));
+        }));
 
-      // 🟡 these two have NO teeth, and they are kept for exactly that reason —
-      //    they are what a reader would naturally reach for, and the probe below
-      //    shows both survive the defect. to omit them would leave the next
-      //    author free to re-derive them and believe the clamp was doubled.
-      then('it is a ConstraintError, so the caller is named as the fixer', () => {
-        expect(caught.error).toBeInstanceOf(ConstraintError);
-        expect(caught.error.message).toContain('callback-style');
+        // 🟡 these two have NO teeth, and they are kept for exactly that reason —
+        //    they are what a reader would naturally reach for, and the probe below
+        //    shows both survive the defect. to omit them would leave the next
+        //    author free to re-derive them and believe the clamp was doubled.
+        then(
+          'it is a ConstraintError, so the caller is named as the fixer',
+          () => {
+            expect(caught.error).toBeInstanceOf(ConstraintError);
+            expect(caught.error.message).toContain('callback-style');
+          },
+        );
+
+        // 🔴 the assertions with TEETH, and the probe says they are the only ones.
+        //
+        //  the wash keeps `stackTrace`, and `helpful-errors` serializes metadata
+        //  into `.message` — so the hint TEXT rides along either way. what dies
+        //  under the wash is the STRUCTURED field, which is the author's one
+        //  chance to see the fix without a trace read.
+        //
+        //  ✅ **bite-probed** (`rule.require.clamp-edge-cases`): comment out
+        //     `assertHandlerIsRunnable` in `runLambdaEndpoint.onSerialized.ts` so
+        //     only the referenced twin's guard fires — inside the delegation, and
+        //     therefore behind the wash:
+        //
+        //     | assertion | under the defect |
+        //     |---|---|
+        //     | `toBeInstanceOf(ConstraintError)` | ✅ still green — the hydration re-classes it |
+        //     | `message` contains `'callback-style'` | ✅ still green — the text rides in `stackTrace` |
+        //     | **`metadata.hint` present** | 🔴 **red** — `{ endpoint, exid, stackTrace }` |
+        //     | **`metadata.stackTrace` absent** | 🔴 **red** — the wash's own fingerprint |
+        //
+        //  ⇒ 56 passed / 2 failed under the probe, 58 / 0 on revert. so a clamp
+        //    built only from the two natural assertions would have been GREEN on
+        //    the very defect this block exists to bar.
+        then('the hint survives as a STRUCTURED field, unwashed', () => {
+          const metadata = (
+            caught.error as unknown as { metadata?: { hint?: unknown } }
+          ).metadata;
+          expect(metadata).toHaveProperty('hint');
+          expect(String(metadata?.hint)).toContain('answer with a promise');
+        });
+
+        // the wash's own fingerprint. it casts into `{ errorMessage, errorType,
+        // stackTrace }` — so a `stackTrace` key here means the guard fired INSIDE
+        // the delegation, which is the arrangement this clamp exists to bar.
+        then('the error never passed through the wire-error cast', () => {
+          const metadata = (
+            caught.error as unknown as { metadata?: Record<string, unknown> }
+          ).metadata;
+          expect(metadata).not.toHaveProperty('stackTrace');
+
+          // masked to class + presence booleans — no exid is pinned on this
+          // call, so the raw hint/message would carry a freshly-generated one
+          expect({
+            class: caught.error.constructor.name,
+            messageNamesCallbackStyle:
+              caught.error.message.includes('callback-style'),
+            hintPresent: Boolean(
+              (caught.error as unknown as { metadata?: { hint?: unknown } })
+                .metadata?.hint,
+            ),
+            stackTraceAbsent: !(
+              'stackTrace' in
+              ((caught.error as unknown as { metadata?: object }).metadata ??
+                {})
+            ),
+          }).toMatchSnapshot();
+        });
       });
 
-      // 🔴 the assertions with TEETH, and the probe says they are the only ones.
-      //
-      //  the wash keeps `stackTrace`, and `helpful-errors` serializes metadata
-      //  into `.message` — so the hint TEXT rides along either way. what dies
-      //  under the wash is the STRUCTURED field, which is the author's one
-      //  chance to see the fix without a trace read.
-      //
-      //  ✅ **bite-probed** (`rule.require.clamp-edge-cases`): comment out
-      //     `assertHandlerIsRunnable` in `runLambdaEndpoint.onSerialized.ts` so
-      //     only the referenced twin's guard fires — inside the delegation, and
-      //     therefore behind the wash:
-      //
-      //     | assertion | under the defect |
-      //     |---|---|
-      //     | `toBeInstanceOf(ConstraintError)` | ✅ still green — the hydration re-classes it |
-      //     | `message` contains `'callback-style'` | ✅ still green — the text rides in `stackTrace` |
-      //     | **`metadata.hint` present** | 🔴 **red** — `{ endpoint, exid, stackTrace }` |
-      //     | **`metadata.stackTrace` absent** | 🔴 **red** — the wash's own fingerprint |
-      //
-      //  ⇒ 56 passed / 2 failed under the probe, 58 / 0 on revert. so a clamp
-      //    built only from the two natural assertions would have been GREEN on
-      //    the very defect this block exists to bar.
-      then('the hint survives as a STRUCTURED field, unwashed', () => {
-        const metadata = (
-          caught.error as unknown as { metadata?: { hint?: unknown } }
-        ).metadata;
-        expect(metadata).toHaveProperty('hint');
-        expect(String(metadata?.hint)).toContain('answer with a promise');
-      });
-
-      // the wash's own fingerprint. it casts into `{ errorMessage, errorType,
-      // stackTrace }` — so a `stackTrace` key here means the guard fired INSIDE
-      // the delegation, which is the arrangement this clamp exists to bar.
-      then('the error never passed through the wire-error cast', () => {
-        const metadata = (
-          caught.error as unknown as { metadata?: Record<string, unknown> }
-        ).metadata;
-        expect(metadata).not.toHaveProperty('stackTrace');
-
-        // masked to class + presence booleans — no exid is pinned on this
-        // call, so the raw hint/message would carry a freshly-generated one
-        expect({
-          class: caught.error.constructor.name,
-          messageNamesCallbackStyle:
-            caught.error.message.includes('callback-style'),
-          hintPresent: Boolean(
-            (caught.error as unknown as { metadata?: { hint?: unknown } })
-              .metadata?.hint,
+      when('[t1] the serverless.yml names an export that is absent', () => {
+        // 🔴 a DIFFERENT guard, one step earlier — `getOneHandlerFromServerlessYml`
+        //    rather than `assertHandlerIsRunnable`. it is here deliberately: the
+        //    guarantee under clamp is not *"this one guard keeps its hint"* but
+        //    *"every guard AHEAD of the delegation does"*, and a clamp on a single
+        //    guard is a clamp on the instance rather than the class — the defect
+        //    this whole arrangement was extracted to close.
+        const caught = useThen('the run is refused', async () => ({
+          error: await getError(
+            runLambdaEndpoint.onSerialized(
+              {
+                which: { service: 'svc-example', function: 'goSurf' },
+                event: { ocean: 'pacific' },
+                at: 'local',
+                from: genLocalRepo({
+                  service: 'svc-example',
+                  function: 'goSurf',
+                  handlerSource: 'exports.paddleOut = async () => ({});',
+                }),
+              },
+              CONTEXT,
+            ),
           ),
-          stackTraceAbsent: !(
-            'stackTrace' in
-            ((caught.error as unknown as { metadata?: object }).metadata ??
-              {})
-          ),
-        }).toMatchSnapshot();
+        }));
+
+        // ✅ and this block stayed GREEN under `[t0]`'s probe, correctly — this
+        //    guard runs in the lookup, ahead of the delegation either way. ⇒ the
+        //    probe is not vacuous across the block: it reaches the one guard it
+        //    disabled and leaves the peer alone (`rule.forbid.failhide`).
+        then(
+          'the error names the absent export, never a bare TypeError',
+          () => {
+            expect(caught.error).toBeInstanceOf(ConstraintError);
+            expect(caught.error.message).toContain('exports no such function');
+          },
+        );
+
+        then('its hint survives as a structured field too', () => {
+          const metadata = (
+            caught.error as unknown as { metadata?: Record<string, unknown> }
+          ).metadata;
+          expect(metadata).toHaveProperty('hint');
+          expect(metadata).not.toHaveProperty('stackTrace');
+
+          expect({
+            class: caught.error.constructor.name,
+            messageNamesAbsentExport: caught.error.message.includes(
+              'exports no such function',
+            ),
+            hintPresent: Boolean(metadata?.hint),
+            stackTraceAbsent: !('stackTrace' in (metadata ?? {})),
+          }).toMatchSnapshot();
+        });
       });
-    });
-
-    when('[t1] the serverless.yml names an export that is absent', () => {
-      // 🔴 a DIFFERENT guard, one step earlier — `getOneHandlerFromServerlessYml`
-      //    rather than `assertHandlerIsRunnable`. it is here deliberately: the
-      //    guarantee under clamp is not *"this one guard keeps its hint"* but
-      //    *"every guard AHEAD of the delegation does"*, and a clamp on a single
-      //    guard is a clamp on the instance rather than the class — the defect
-      //    this whole arrangement was extracted to close.
-      const caught = useThen('the run is refused', async () => ({
-        error: await getError(
-          runLambdaEndpoint.onSerialized(
-            {
-              which: { service: 'svc-example', function: 'goSurf' },
-              event: { ocean: 'pacific' },
-              at: 'local',
-              from: genLocalRepo({
-                service: 'svc-example',
-                function: 'goSurf',
-                handlerSource: 'exports.paddleOut = async () => ({});',
-              }),
-            },
-            CONTEXT,
-          ),
-        ),
-      }));
-
-      // ✅ and this block stayed GREEN under `[t0]`'s probe, correctly — this
-      //    guard runs in the lookup, ahead of the delegation either way. ⇒ the
-      //    probe is not vacuous across the block: it reaches the one guard it
-      //    disabled and leaves the peer alone (`rule.forbid.failhide`).
-      then('the error names the absent export, never a bare TypeError', () => {
-        expect(caught.error).toBeInstanceOf(ConstraintError);
-        expect(caught.error.message).toContain('exports no such function');
-      });
-
-      then('its hint survives as a structured field too', () => {
-        const metadata = (
-          caught.error as unknown as { metadata?: Record<string, unknown> }
-        ).metadata;
-        expect(metadata).toHaveProperty('hint');
-        expect(metadata).not.toHaveProperty('stackTrace');
-
-        expect({
-          class: caught.error.constructor.name,
-          messageNamesAbsentExport: caught.error.message.includes(
-            'exports no such function',
-          ),
-          hintPresent: Boolean(metadata?.hint),
-          stackTraceAbsent: !('stackTrace' in (metadata ?? {})),
-        }).toMatchSnapshot();
-      });
-    });
-  });
+    },
+  );
 
   /**
    * .what = the other three factories, composed through the PUBLIC boundary
@@ -1615,9 +1638,9 @@ describe('sdk-aws-lambda', () => {
       // wrapper, so this is what proves the relay is transparent END TO END
       // rather than only on the success arm.
       then('the constraint envelope survives the wrapper intact', () => {
-        expect(asLambdaEndpointErrorEnvelopeContemp(result).error.class).toEqual(
-          'ConstraintError',
-        );
+        expect(
+          asLambdaEndpointErrorEnvelopeContemp(result).error.class,
+        ).toEqual('ConstraintError');
       });
 
       // masked to class alone — no exid is pinned on this call, so the raw

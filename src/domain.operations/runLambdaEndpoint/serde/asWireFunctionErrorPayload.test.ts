@@ -1,8 +1,9 @@
 import { ConstraintError } from 'helpful-errors';
 import { given, then, when } from 'test-fns';
 
-import { getIsAncientErrorResponse } from '../../lambdaEndpointWire/error/getIsLambdaErrorResponse';
-import { isLambdaEndpointErrorEnvelopeAncient } from '../dialect/isLambdaEndpointErrorEnvelope';
+import { getIsAncientErrorResponse } from '@/src/domain.operations/lambdaEndpointWire/error/getIsLambdaErrorResponse';
+import { isLambdaEndpointErrorEnvelopeAncient } from '@/src/domain.operations/runLambdaEndpoint/dialect/isLambdaEndpointErrorEnvelope';
+
 import { asWireFunctionErrorPayload } from './asWireFunctionErrorPayload';
 
 describe('asWireFunctionErrorPayload', () => {

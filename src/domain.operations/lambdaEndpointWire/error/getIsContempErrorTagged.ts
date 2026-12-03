@@ -1,4 +1,4 @@
-import { LAMBDA_ENDPOINT_ERROR_SERDE_CONTEMP_PREFIX } from '../../../domain.objects/LambdaEndpointErrorResponseBody';
+import { LAMBDA_ENDPOINT_ERROR_SERDE_CONTEMP_PREFIX } from '@/src/domain.objects/LambdaEndpointErrorResponseBody';
 
 /**
  * .what = the contemp half of "is this an error envelope" — one shared tag check

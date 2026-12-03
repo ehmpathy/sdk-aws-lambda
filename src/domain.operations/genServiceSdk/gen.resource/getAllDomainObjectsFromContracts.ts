@@ -1,9 +1,12 @@
-import type { JSONSchema } from 'zod/v4/core/json-schema';
+import type { JSONSchema as JSONSchemaOfZod } from 'zod/v4/core';
 
-import type { DomainObjectCaptured } from '../../../domain.objects/DomainObjectCaptured';
-import { LambdaDomainObjectNotCapturableError } from '../../../domain.objects/LambdaDomainObjectNotCapturableError';
-import type { LambdaEndpointSchema } from '../../../domain.objects/LambdaEndpointSchema';
-import { getAllJsonSchemaNodes } from '../getAllJsonSchemaNodes';
+type JSONSchema = JSONSchemaOfZod.JSONSchema;
+
+import type { DomainObjectCaptured } from '@/src/domain.objects/DomainObjectCaptured';
+import { LambdaDomainObjectNotCapturableError } from '@/src/domain.objects/LambdaDomainObjectNotCapturableError';
+import type { LambdaEndpointSchema } from '@/src/domain.objects/LambdaEndpointSchema';
+import { getAllJsonSchemaNodes } from '@/src/domain.operations/genServiceSdk/getAllJsonSchemaNodes';
+
 import { asDomainObjectPragma } from './asDomainObjectPragma';
 
 /**

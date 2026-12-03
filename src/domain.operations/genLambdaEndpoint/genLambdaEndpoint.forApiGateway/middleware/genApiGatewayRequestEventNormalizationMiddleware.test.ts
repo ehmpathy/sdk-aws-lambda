@@ -2,7 +2,8 @@ import type { APIGatewayProxyEvent, APIGatewayProxyEventV2 } from 'aws-lambda';
 import { ConstraintError, getError } from 'helpful-errors';
 import { given, then, when } from 'test-fns';
 
-import type { ApiGatewayRequestEventUnified } from '../ApiGatewayRequestEventUnified';
+import type { ApiGatewayRequestEventUnified } from '@/src/domain.operations/genLambdaEndpoint/genLambdaEndpoint.forApiGateway/ApiGatewayRequestEventUnified';
+
 import { genApiGatewayRequestEventNormalizationMiddleware } from './genApiGatewayRequestEventNormalizationMiddleware';
 
 describe('genApiGatewayRequestEventNormalizationMiddleware', () => {
@@ -179,7 +180,7 @@ describe('genApiGatewayRequestEventNormalizationMiddleware', () => {
         expect(JSON.stringify(metadata)).toContain('x-trail-exid');
       });
 
-      // the text a human reads at 3am, pinned so a reword shows in review
+      // the text an on-call human reads, pinned so a reword shows in review
       then('the refusal matches snapshot', async () => {
         const error = await getError(invokeMiddleware(wrapper));
         expect({

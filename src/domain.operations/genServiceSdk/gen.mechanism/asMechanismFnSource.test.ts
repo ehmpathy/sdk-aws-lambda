@@ -1,7 +1,8 @@
+import { transformSync } from 'esbuild';
 import { given, then, when } from 'test-fns';
-import * as ts from 'typescript';
 
-import type { LambdaEndpointSchema } from '../../../domain.objects/LambdaEndpointSchema';
+import type { LambdaEndpointSchema } from '@/src/domain.objects/LambdaEndpointSchema';
+
 import { asMechanismFnSource } from './asMechanismFnSource';
 
 describe('asMechanismFnSource', () => {
@@ -80,10 +81,13 @@ describe('asMechanismFnSource', () => {
           schema,
           dobjRefs: { Job: 'SvcJobsJob' },
         });
-        const { outputText } = ts.transpileModule(
-          `const sdk = {\n${source}\n};\nreturn sdk;`,
-          { compilerOptions: { target: ts.ScriptTarget.ES2020 } },
+        // transpile with esbuild: typescript 7 ships no js compiler api. the `return` is
+        // appended after, since a top-level return is not valid module source
+        const { code: declarationJs } = transformSync(
+          `const sdk = {\n${source}\n};`,
+          { loader: 'ts', target: 'es2020' },
         );
+        const outputText = `${declarationJs}\nreturn sdk;`;
         const asks: unknown[] = [];
         const askLambdaEndpoint = async (ask: unknown): Promise<null> => {
           asks.push(ask);

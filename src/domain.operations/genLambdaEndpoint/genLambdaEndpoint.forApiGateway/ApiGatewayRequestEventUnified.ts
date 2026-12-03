@@ -1,4 +1,4 @@
-import type { ApiGatewayRequestEventOnwire } from '../../../domain.objects/ApiGatewayRequestEventOnwire';
+import type { ApiGatewayRequestEventOnwire } from '@/src/domain.objects/ApiGatewayRequestEventOnwire';
 
 /**
  * .what = the header bag as the wire carries it — every key api gateway delivered

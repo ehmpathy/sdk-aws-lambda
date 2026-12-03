@@ -1,8 +1,9 @@
 import type middy from '@middy/core';
 
-import { getOneLambdaEventSchemaSource } from '../../../lambdaEndpointWire/frame/getOneLambdaEventSchemaSource';
-import { asCallerFault } from '../../middleware/asCallerFault';
-import { asContextTrailed } from '../../middleware/asContextTrailed';
+import { asCallerFault } from '@/src/domain.operations/genLambdaEndpoint/middleware/asCallerFault';
+import { asContextTrailed } from '@/src/domain.operations/genLambdaEndpoint/middleware/asContextTrailed';
+import { getOneLambdaEventSchemaSource } from '@/src/domain.operations/lambdaEndpointWire/frame/getOneLambdaEventSchemaSource';
+
 import { logLambdaEventRefused } from './logLambdaEventRefused';
 
 /**

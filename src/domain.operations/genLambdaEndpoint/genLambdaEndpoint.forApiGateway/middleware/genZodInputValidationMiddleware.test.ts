@@ -3,7 +3,8 @@ import { ConstraintError, getError } from 'helpful-errors';
 import { given, then, useThen, when } from 'test-fns';
 import { z } from 'zod';
 
-import type { ApiGatewayRequestEventUnified } from '../ApiGatewayRequestEventUnified';
+import type { ApiGatewayRequestEventUnified } from '@/src/domain.operations/genLambdaEndpoint/genLambdaEndpoint.forApiGateway/ApiGatewayRequestEventUnified';
+
 import { genZodInputValidationMiddleware } from './genZodInputValidationMiddleware';
 
 /**

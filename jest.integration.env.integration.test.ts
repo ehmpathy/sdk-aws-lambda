@@ -50,7 +50,7 @@ interface KeyrackDeclaration {
  *                getValidatedOutput.test.ts                ✅ already named, as `asErrorTitle`
  *              ⇒ the family is two, and the one that was inline is the one extracted
  *
- * .why it stays LOCAL rather than moves to `src/__test_assets__/` = it has exactly one
+ * .why it stays LOCAL rather than moves to `src/.test.assets/` = it has exactly one
  *      consumer. the acceptance twin deliberately does NOT repeat this case, so a lift would be
  *      speculative (rule.prefer.most-common-denominator). the ask was for a NAME, which is a
  *      readability claim, never a reuse one
@@ -143,17 +143,25 @@ describe('jest.integration.env', () => {
    * .why = a per-file export raced: 22 concurrent cli calls on a thorough run, the slow ones
    *        killed at 30s (`SIGTERM`, `ETIMEDOUT`). a revert of either config line brings the
    *        race back with every test green on a quiet box, so the declaration itself is clamped.
-   *        the skip it relies on is clamped at `useKeyrack.integration.test.ts`
+   * .note = each suite's own `jest.*.prepare.ts` is its globalSetup; it composes the keyrack
+   *         export with the livedb wake and test-fns autoprune, since jest allows one globalSetup
    */
   given('[case3] the jest configs of both aws suites', () => {
     when('[t0] their global setup is read', () => {
-      then('each names the one-shot keyrack export', () => {
+      then('each names its prepare file, which runs the one-shot keyrack export', () => {
         expect(integrationConfig.globalSetup).toEqual(
-          './jest.keyrack.globalsetup.ts',
+          './jest.integration.prepare.ts',
         );
         expect(acceptanceConfig.globalSetup).toEqual(
-          './jest.keyrack.globalsetup.ts',
+          './jest.acceptance.prepare.ts',
         );
+        for (const path of [
+          integrationConfig.globalSetup,
+          acceptanceConfig.globalSetup,
+        ])
+          expect(
+            readFileSync(join(process.cwd(), String(path)), 'utf8'),
+          ).toMatch(/\buseKeyrack\(/);
       });
     });
   });
