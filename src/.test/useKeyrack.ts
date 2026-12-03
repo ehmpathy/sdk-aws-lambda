@@ -250,11 +250,19 @@ export const useKeyrack = (
     input?.env ?? ((processEnv.ACCESS ?? 'test') as 'test' | 'prep' | 'prod');
   const owner = input?.owner ?? 'ehmpath';
 
-  // skip in CI — credentials arrive from secrets, not from a local keyrack
-  if (processEnv.CI) return;
+  // skip in CI — credentials arrive from secrets, not from a local keyrack. the ec2 metadata
+  // bar still lands: no cli export runs here, and an instance role must never stand in for the
+  // oidc creds (local patch, fulcrum F9; main's env setup set it as the backstop for this path)
+  if (processEnv.CI) {
+    processEnv.AWS_EC2_METADATA_DISABLED = 'true';
+    return;
+  }
 
-  // skip if the consumer declares no keyrack manifest
-  if (readText({ path: join(cwd, '.agent/keyrack.yml') }) === null) return;
+  // skip if the consumer declares no keyrack manifest; the bar is its backstop too
+  if (readText({ path: join(cwd, '.agent/keyrack.yml') }) === null) {
+    processEnv.AWS_EC2_METADATA_DISABLED = 'true';
+    return;
+  }
 
   // only aws consumers need the metadata bar, strict mode, and the static-cred export
   const requiresAwsAuth = isAwsAuthDeclared({

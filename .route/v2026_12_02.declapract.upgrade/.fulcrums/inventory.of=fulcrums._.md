@@ -9,3 +9,5 @@
 | F5 | under aws auth, only `AWS_PROFILE` is sourced strict; every other rack key stays lenient | clean | best-guess | 80% |
 | F6 | the ec2 metadata bar lands after the sso cred export, not before it | clean | best-guess | 90% |
 | F7 | the privacy backfill on a published package graded a practice bug, not a deliberate fail-closed | clean | best-guess | 75% |
+| F8 | the ci oidc role arn falls back to main's demo-account arn when the repo variable is unset, not a live `gh variable set` | clean | best-guess | 80% |
+| F9 | `useKeyrack` sets the ec2 metadata bar on its ci and no-manifest early returns, as main's env setup did | clean | best-guess | 85% |
