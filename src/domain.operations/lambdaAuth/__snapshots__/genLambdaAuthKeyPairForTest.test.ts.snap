@@ -1,0 +1,16 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`genLambdaAuthKeyPairForTest given: an issuer and a kid when: [t0] a pair is generated then: the signer and the entry carry the issuer and the kid 1`] = `
+{
+  "entry": {
+    "issuer": "svc-gateway",
+    "key": "<masked, string>",
+    "kid": "svc-gateway.2026-12",
+  },
+  "signer": {
+    "issuer": "svc-gateway",
+    "kid": "svc-gateway.2026-12",
+    "privateKey": "<masked, string>",
+  },
+}
+`;

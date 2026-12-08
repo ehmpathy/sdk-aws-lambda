@@ -323,6 +323,77 @@ import { asTrailExidHeaders } from 'sdk-aws-lambda';
 await fetch(url, { headers: { ...asTrailExidHeaders({ trail: { exid } }) } });
 ```
 
+## know who asked: a signed auth context
+
+an endpoint reads its caller from a signed, verified token, never from the body.
+
+**the caller signs.** pass `auth` in context; the sdk mints one es256 token per invoke, bound to the one function it targets, alive 60s:
+
+```ts
+await askLambdaEndpoint(
+  { which: { service: 'svc-jobs', function: 'getJob' }, event: { which, for: { customerUuid } } },
+  {
+    log,
+    env: { access: 'prod' },
+    auth: {
+      claims: { as: 'customer', customerUuid },
+      signer: { issuer: 'svc-gateway', kid: 'svc-gateway.2026-12', privateKey: getAuthKeyPrivate },
+    },
+  },
+);
+```
+
+**the endpoint trusts.** declare `auth` on `genLambdaEndpoint.forAsk`; the sdk verifies before validation, so `invoke` is never reached unverified:
+
+```ts
+export const handler = genLambdaEndpoint.forAsk({
+  schema,
+  auth: {
+    trust: [{ issuer: 'svc-gateway', kid: 'svc-gateway.2026-12', key: getAuthKeyPublic }],
+    claims: schemaOfCaller, // a zod schema; the handler gets the parsed claims
+    covers: ({ payload, claims }) => payload.for.customerUuid === claims.customerUuid,
+  },
+  invoke: async ({ payload }, { log, auth }) => {
+    // auth.claims is typed by schemaOfCaller, and is the only source of the caller
+  },
+});
+```
+
+- `key` and `privateKey` are a pem, or an async getter. the sdk calls the endpoint's `key` getter once per container, and a failed read is never cached. the caller's `privateKey` getter runs on each mint, so cache a secret-manager read inside the getter
+- a rotation, or a second issuer, adds one `trust` entry, matched by `(issuer, kid)`
+- `covers` is required: the body cannot outvote the signature. a body with no caller field declares `covers: () => true`
+
+**the refusals.** `LambdaAuthRefusedError` (a `ConstraintError`) names a `reason` in its `details`:
+
+| reason | the fault |
+|---|---|
+| `absent` | no token. the caller did not pass `auth`, or is an ancient caller with a flat body |
+| `malformed` | the token is not a jwt |
+| `forged` | the signature, issuer, `kid`, or algorithm does not match a trusted key |
+| `expired` · `early` | outside the window, past a 5s skew. `early` names the signer's clock |
+| `audience` | the token was minted for another function |
+| `claims` | the claims do not fit the endpoint's schema |
+| `contradicted` | the body names a caller the claims contradict |
+
+an unreadable trust key is a `MalfunctionError`: the endpoint fails closed, and a fix lands at the next call.
+
+🟡 **rollout order: upgrade the endpoint's sdk BEFORE any caller sends `auth` to it.** a pre-auth endpoint cannot unwrap a frame that carries `auth`. it refuses the call for its required fields, or, if every input field is optional, runs on an empty input. an upgrade alone is safe in either order: a caller with no signer sends the frame it always sent.
+
+🟡 **the inverse bites too: declare `auth` on an endpoint only once every caller of it signs.** a declared endpoint refuses an unsigned call as `absent`, and a flat-body caller of the ancient dialect cannot sign at all. an endpoint with a caller outside your tree stays undeclared until that caller signs. the refusal of `audience` names both the audience the endpoint expected and the one the token carried, so an alias or stage that differs shows at once.
+
+- `auth` rides a direct invoke only. `forApiGateway` and `forSqs` take no `auth`
+- a signer with `struct: { payload: 'ancient' }` is refused, never sent unsigned
+- a response cache keys on the claims too, so a response cached for one caller is never served to another
+- a refusal never carries the token or a value from the claims
+
+to test an authed endpoint, give the endpoint `entry` and the caller `signer` from a throwaway pair:
+
+```ts
+const { signer, entry } = await genLambdaAuthKeyPairForTest({ issuer: 'svc-gateway' });
+const handler = genLambdaEndpoint.forAsk({ schema, auth: { trust: [entry], claims, covers }, invoke });
+await runLambdaEndpoint.onReferenced({ handler, event, auth: { claims: { as: 'customer', customerUuid }, signer } });
+```
+
 ## run an endpoint, in a test
 
 | you call | you hold | a caller fault arrives as |
@@ -433,8 +504,9 @@ const event = asLambdaEvent.fromApiGateway({
 ## introspection
 
 in `prep`, an endpoint returns its json-schema when asked with `{ introspect: 'schema' }`; in prod
-it throws a `ConstraintError`. `getOneLambdaContract` and `getAllLambdaContracts` collect them for
-sdk generation:
+it throws a `ConstraintError`. introspection runs ahead of the auth verify, since it answers the
+schema and runs no handler, so an endpoint that declares `auth` still answers it with no token in
+`prep`. `getOneLambdaContract` and `getAllLambdaContracts` collect them for sdk generation:
 
 ```ts
 import { getAllLambdaContracts } from 'sdk-aws-lambda';
@@ -533,6 +605,8 @@ z.object({ rider: Surfer.contract().ref('primary') }).optional()
   - `fromSns()`, `fromKinesis()`; sqs is served by `genLambdaEndpoint.forSqs`
 - **trace-id propagation** — pass `log`, and `trail.exid` threads through the lambda-to-lambda call
   chain. http and sqs triggers mint a fresh `exid` per invoke
+- **signed auth context** — pass `context.auth = { claims, signer }` and the endpoint reads its
+  caller from verified claims, never the body; forged or expired tokens are refused (above)
 - **introspection** — expose json-schema via `{ introspect: 'schema' }` (prep only), collected by
   `getOneLambdaContract` / `getAllLambdaContracts` for sdk generation
 

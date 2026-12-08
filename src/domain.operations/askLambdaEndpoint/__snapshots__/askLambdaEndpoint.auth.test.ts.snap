@@ -1,0 +1,32 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`askLambdaEndpoint with a signer given: [case1] a gateway that passes claims and a signer when: [t0] it asks a getJob endpoint that trusts the signer then: the token binds the slug, lives 60s, and the endpoint reads the claims 1`] = `
+{
+  "keys": [
+    "auth",
+    "event",
+    "trail",
+  ],
+  "token": {
+    "body": {
+      "aud": "svc-jobs-prod-getJob",
+      "caller": {
+        "customerUuid": "c1",
+      },
+      "exp": "<masked>",
+      "iat": "<masked>",
+      "iss": "svc-gateway",
+      "nbf": "<masked>",
+      "sub": "svc-gateway",
+    },
+    "header": {
+      "alg": "ES256",
+      "kid": "svc-gateway.2026-12",
+      "typ": "JWT",
+    },
+  },
+  "trailKeys": [
+    "exid",
+  ],
+}
+`;

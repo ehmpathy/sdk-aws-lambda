@@ -14,6 +14,14 @@ import type { ContextLogTrail } from 'sdk-logs';
 export interface ContextTrailed {
   log?: ContextLogTrail['log'];
   isContempCaller?: boolean;
+  /**
+   * .what = the raw auth token off the frame, until the auth middleware reads and clears it
+   */
+  authToken?: string | null;
+  /**
+   * .what = the verified claims, once the auth middleware has run on an endpoint that declares auth
+   */
+  auth?: { claims: unknown };
 }
 
 /**

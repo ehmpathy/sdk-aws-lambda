@@ -1,0 +1,184 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`user journey: an endpoint that reads its caller from signed claims given: [case1] a getJob endpoint that trusts svc-gateway when: [t0] the gateway signs customer c1, and the body agrees then: the handler reads the caller from the verified claims 1`] = `
+{
+  "customerUuid": "c1",
+}
+`;
+
+exports[`user journey: an endpoint that reads its caller from signed claims given: [case1] a getJob endpoint that trusts svc-gateway when: [t1] the token is signed by a stranger then: the call is refused forged 1`] = `
+{
+  "error": {
+    "_serde": "LambdaEndpointError::contemp@v1",
+    "class": "ConstraintError",
+    "details": {
+      "hint": "the signature does not verify against the key svc-gateway.2026-12. the signer's private key must pair with the public key this endpoint trusts",
+      "issuer": "svc-gateway",
+      "kid": "svc-gateway.2026-12",
+      "reason": "forged",
+      "tokenLength": "<masked>",
+    },
+    "message": "✋ LambdaAuthRefusedError: auth refused: forged
+
+{
+  "reason": "forged",
+  "hint": "the signature does not verify against the key svc-gateway.2026-12. the signer's private key must pair with the public key this endpoint trusts",
+  "issuer": "svc-gateway",
+  "kid": "svc-gateway.2026-12",
+  "tokenLength": "<masked>"
+}",
+  },
+}
+`;
+
+exports[`user journey: an endpoint that reads its caller from signed claims given: [case1] a getJob endpoint that trusts svc-gateway when: [t2] the call carries no token then: the call is refused absent 1`] = `
+{
+  "error": {
+    "_serde": "LambdaEndpointError::contemp@v1",
+    "class": "ConstraintError",
+    "details": {
+      "dialect": "contemp",
+      "hint": "this endpoint declares auth, and the request carried no token. invoke through askLambdaEndpoint with context.auth = { claims, signer }",
+      "issuers": [
+        "svc-gateway",
+      ],
+      "reason": "absent",
+    },
+    "message": "✋ LambdaAuthRefusedError: auth refused: absent
+
+{
+  "reason": "absent",
+  "hint": "this endpoint declares auth, and the request carried no token. invoke through askLambdaEndpoint with context.auth = { claims, signer }",
+  "issuers": [
+    "svc-gateway"
+  ],
+  "dialect": "contemp"
+}",
+  },
+}
+`;
+
+exports[`user journey: an endpoint that reads its caller from signed claims given: [case1] a getJob endpoint that trusts svc-gateway when: [t3] the body names a customer the claims contradict then: the call is refused contradicted 1`] = `
+{
+  "error": {
+    "_serde": "LambdaEndpointError::contemp@v1",
+    "class": "ConstraintError",
+    "details": {
+      "hint": "the body names a caller the auth context contradicts. build the body from the same lookup that built the claims, or drop it from the body and read the caller from context.auth",
+      "reason": "contradicted",
+    },
+    "message": "✋ LambdaAuthRefusedError: auth refused: contradicted
+
+{
+  "reason": "contradicted",
+  "hint": "the body names a caller the auth context contradicts. build the body from the same lookup that built the claims, or drop it from the body and read the caller from context.auth"
+}",
+  },
+}
+`;
+
+exports[`user journey: an endpoint that reads its caller from signed claims given: [case1b] the same endpoint, and a signer whose claims break the schema when: [t0] the signed claims name a role the schema does not know then: the call is refused claims 1`] = `
+{
+  "error": {
+    "_serde": "LambdaEndpointError::contemp@v1",
+    "class": "ConstraintError",
+    "details": {
+      "hint": "the token verified, but its claims do not fit this endpoint's claims schema. align the signer's claims with the schema at claims.as",
+      "issuer": "svc-gateway",
+      "issues": [
+        {
+          "code": "invalid_value",
+          "path": "claims.as",
+        },
+      ],
+      "reason": "claims",
+    },
+    "message": "✋ LambdaAuthRefusedError: auth refused: claims
+
+{
+  "reason": "claims",
+  "hint": "the token verified, but its claims do not fit this endpoint's claims schema. align the signer's claims with the schema at claims.as",
+  "issuer": "svc-gateway",
+  "issues": [
+    {
+      "path": "claims.as",
+      "code": "invalid_value"
+    }
+  ]
+}",
+  },
+}
+`;
+
+exports[`user journey: an endpoint that reads its caller from signed claims given: [case1c] an auth endpoint in prep, asked to introspect with no token when: [t0] the request is { introspect: schema }, with no signer then: the published schema answers, and the handler never runs 1`] = `
+{
+  "input": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+      "which": {
+        "properties": {
+          "job": {
+            "type": "string",
+          },
+        },
+        "required": [
+          "job",
+        ],
+        "type": "object",
+      },
+    },
+    "required": [
+      "which",
+    ],
+    "type": "object",
+  },
+  "output": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+      "ok": {
+        "type": "boolean",
+      },
+    },
+    "required": [
+      "ok",
+    ],
+    "type": "object",
+  },
+}
+`;
+
+exports[`user journey: an endpoint that reads its caller from signed claims given: [case1d] a handler that reads the raw invoke it was sent when: [t0] a signed call arrives then: the raw invoke keeps the event and the trail, and carries no token 1`] = `
+{
+  "raw": {
+    "event": {
+      "which": {
+        "job": "job-1",
+      },
+    },
+    "trail": {
+      "exid": "exid:00000000-0000-4000-8000-000000000000",
+    },
+  },
+}
+`;
+
+exports[`user journey: an endpoint that reads its caller from signed claims given: [case1e] an endpoint with no auth, and a flat body that has its own auth key when: [t0] the body is sent as a flat event then: the body keeps its own auth key whole 1`] = `
+{
+  "auth": {
+    "token": "not.a.jwt",
+  },
+}
+`;
+
+exports[`user journey: an endpoint that reads its caller from signed claims given: [case2] an endpoint whose trust key cannot be read when: [t0] a signed call arrives then: the call fails closed, as a malfunction not a refusal 1`] = `
+{
+  "class": "MalfunctionError",
+  "headline": "💥 MalfunctionError: auth trust key unreadable",
+  "metadata": {
+    "cause": "[masked]",
+    "hint": "the endpoint cannot verify, so it does not serve. set the public key where the trust entry reads it, then retry; a failed read is never cached",
+    "issuer": "svc-gateway",
+    "kid": "svc-gateway.2026-12",
+  },
+}
+`;

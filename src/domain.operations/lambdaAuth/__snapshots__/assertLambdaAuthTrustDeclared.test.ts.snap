@@ -1,0 +1,22 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`assertLambdaAuthTrustDeclared refuses an empty list 1`] = `
+{
+  "class": "ConstraintError",
+  "headline": "✋ ConstraintError: auth.trust is empty, so no caller can verify",
+  "metadata": {
+    "hint": "declare one { issuer, kid, key } entry per signer this endpoint trusts",
+  },
+}
+`;
+
+exports[`assertLambdaAuthTrustDeclared refuses one (issuer, kid) declared twice 1`] = `
+{
+  "class": "ConstraintError",
+  "headline": "✋ ConstraintError: auth.trust declares one (issuer, kid) twice",
+  "metadata": {
+    "hint": "keep one entry per (issuer, kid); rotate by a new kid",
+    "pair": "svc-a/k1",
+  },
+}
+`;

@@ -1,0 +1,22 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`assertLambdaAuthFitsFrame a signer on an api gateway event is refused with the carrier reason 1`] = `
+{
+  "class": "ConstraintError",
+  "headline": "✋ ConstraintError: an api gateway event cannot carry an auth token, since aws builds its envelope",
+  "metadata": {
+    "hint": "drop the signer (\`context.auth\` on an ask, \`auth\` on a run); auth rides the { event, trail, auth } frame of a direct invoke only",
+  },
+}
+`;
+
+exports[`assertLambdaAuthFitsFrame a signer on the ancient dialect is refused with the dialect reason, and the slug 1`] = `
+{
+  "class": "ConstraintError",
+  "headline": "✋ ConstraintError: a signer needs the contemp dialect, since the token rides the { event, trail, auth } frame",
+  "metadata": {
+    "hint": "drop the signer (\`context.auth\` on an ask, \`auth\` on a run), or drop \`struct: { payload: 'ancient' }\`",
+    "slug": "svc-jobs-prod-getJob",
+  },
+}
+`;

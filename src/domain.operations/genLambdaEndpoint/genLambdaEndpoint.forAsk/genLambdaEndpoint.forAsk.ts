@@ -1,12 +1,15 @@
 import middy from '@middy/core';
 import type { Context } from 'aws-lambda';
+import { MalfunctionError } from 'helpful-errors';
 import type { ContextLogTrail } from 'sdk-logs';
 import { type FrozenDeep, isPresent } from 'type-fns';
 import type { ZodSchema } from 'zod';
 
 import type { ContextAwsLambdaServer } from '@/src/domain.objects/ContextAwsLambdaServer';
+import type { LambdaAuthEndpoint } from '@/src/domain.objects/LambdaAuthContext';
 import type { TrailCarrier } from '@/src/domain.objects/TrailCarrier';
 import { asContextLogTrail } from '@/src/domain.operations/genLambdaEndpoint/asContextLogTrail';
+import { asContextTrailed } from '@/src/domain.operations/genLambdaEndpoint/middleware/asContextTrailed';
 import { genConstraintErrorMiddleware } from '@/src/domain.operations/genLambdaEndpoint/middleware/genConstraintErrorMiddleware';
 import { genInternalServiceErrorMiddleware } from '@/src/domain.operations/genLambdaEndpoint/middleware/genInternalServiceErrorMiddleware';
 import { genIntrospectionMiddleware } from '@/src/domain.operations/genLambdaEndpoint/middleware/genIntrospectionMiddleware';
@@ -18,7 +21,10 @@ import type { TranslateLog } from '@/src/domain.operations/genLambdaEndpoint/Tra
 import type { WrappedPayload } from '@/src/domain.operations/lambdaEndpointWire/frame/getIsWrappedPayload';
 import { setHandlerTrailCarrier } from '@/src/domain.operations/lambdaEndpointWire/frame/setHandlerTrailCarrier';
 
+import { asContextOfInvoke } from './asContextOfInvoke';
 import { genAskEventOnwireCaptureMiddleware } from './middleware/genAskEventOnwireCaptureMiddleware';
+import { genLambdaAuthCoversMiddleware } from './middleware/genLambdaAuthCoversMiddleware';
+import { genLambdaAuthVerifyMiddleware } from './middleware/genLambdaAuthVerifyMiddleware';
 import { genLambdaEventRefusedLogMiddleware } from './middleware/genLambdaEventRefusedLogMiddleware';
 import { genZodEventValidationMiddleware } from './middleware/genZodEventValidationMiddleware';
 
@@ -84,7 +90,7 @@ export interface AskEventUnified<TPayload> {
  * .what = endpoint operation signature type
  * .why = named type for the invoke function
  */
-export type EndpointOperation<TInput, TOutput> = (
+export type EndpointOperation<TInput, TOutput, TClaims = never> = (
   input: {
     /**
      * .what = the body, parsed and validated — the value the handler was written to act on
@@ -99,8 +105,17 @@ export type EndpointOperation<TInput, TOutput> = (
      */
     event: FrozenDeep<AskEventUnified<TInput>>;
   },
-  context: ContextLogTrail,
+  context: ContextLogTrail & ContextAuthVerified<TClaims>,
 ) => Promise<TOutput>;
+
+/**
+ * .what = the verified auth the handler reads, present only where the endpoint declares `auth`
+ * .why = the handler reads its caller from `context.auth.claims`, never from its body. the
+ *        claims type is the one the endpoint's claims schema parses, so no cast is owed
+ */
+export type ContextAuthVerified<TClaims> = [TClaims] extends [never]
+  ? unknown
+  : { auth: { claims: TClaims } };
 
 /**
  * .what = sdk contract type for genLambdaEndpoint input
@@ -129,13 +144,35 @@ export type EndpointOperation<TInput, TOutput> = (
  * .note = the names trace to this repo's extant position vocabulary — `inputBefore` /
  *         `inputAfter` (rule.prefer.names-by-position-over-claim)
  */
-export type GenLambdaEndpointInput<TInput, TOutput, TInputBefore = TInput> = {
+export type GenLambdaEndpointInput<
+  TInput,
+  TOutput,
+  TInputBefore = TInput,
+  TClaims = never,
+> = {
   schema: {
     input: ZodSchema<TInput, TInputBefore>;
     output: ZodSchema<TOutput>;
   };
-  invoke: EndpointOperation<TInput, TOutput>;
+  /**
+   * .note = `TClaims` is inferred from `auth` alone, never from the handler's own context
+   *         annotation, so a handler that reads `context.auth` on an endpoint that declares no
+   *         `auth` fails to compile instead of a runtime TypeError
+   */
+  invoke: EndpointOperation<TInput, TOutput, NoInfer<TClaims>>;
   logTranslate?: TranslateLog;
+  /**
+   * .what = declares whom the endpoint trusts to name its caller
+   * .why = with `auth`, the sdk verifies a signed token before the handler runs, and hands the
+   *        handler `context.auth.claims`. without it the endpoint runs as it always did
+   *
+   * .note = optional by two axes, both named (F27): backward compat, since every extant `forAsk`
+   *         call declares no `auth`; and no meaningful off value, since an empty `trust` denies
+   *         everyone rather than skips the verify. an endpoint that declares none is a legitimate
+   *         contract, never a silent hole: it runs no verify and no covers step, its chain is
+   *         unchanged, and a handler that reads `context.auth` on it fails to compile
+   */
+  auth?: LambdaAuthEndpoint<TInput, TClaims>;
 };
 
 /**
@@ -155,9 +192,9 @@ export type GenLambdaEndpointContext = ContextAwsLambdaServer;
  *         variant name only. it is never re-exported bare from `src/index.ts` — a caller
  *         reaches it as `genLambdaEndpoint.forAsk` (`rule.forbid.unqualified-variant-exports`)
  */
-export const forAsk = <TInput, TOutput, TInputBefore = TInput>(
+export const forAsk = <TInput, TOutput, TInputBefore = TInput, TClaims = never>(
   // typed by the exported contract rather than an inline restatement, so the two cannot drift
-  input: GenLambdaEndpointInput<TInput, TOutput, TInputBefore>,
+  input: GenLambdaEndpointInput<TInput, TOutput, TInputBefore, TClaims>,
   context?: ContextAwsLambdaServer,
 ): middy.MiddyfiedHandler<
   // the returned handler takes the WIRE face — that is what a caller puts on the wire, and
@@ -185,9 +222,22 @@ export const forAsk = <TInput, TOutput, TInputBefore = TInput>(
     const eventFrozen = setEventFrozen({ event });
 
     // invoke user handler; `payload` is the envelope's own slot, so the two stay one object
+    // `auth` is written by the verify middleware, only where the endpoint declares it
+    const { auth } = asContextTrailed({ context: lambdaContext });
+
+    // an endpoint that declares `auth` never runs its handler unverified: this is the one place
+    // every path passes, so a chain edit that drops the verify step fails here, loud
+    if (input.auth && !auth)
+      MalfunctionError.throw(
+        'an endpoint that declares auth reached its handler with no verified caller',
+        { hint: 'the auth verify middleware must precede the handler' },
+      );
+
     const response = await input.invoke(
       { payload: eventFrozen.payload, event: eventFrozen },
-      { log },
+      asContextOfInvoke<
+        Parameters<EndpointOperation<TInput, TOutput, TClaims>>[1]
+      >({ log, auth }),
     );
 
     // validate output and return typed result
@@ -200,10 +250,15 @@ export const forAsk = <TInput, TOutput, TInputBefore = TInput>(
   // 3. trail (onBefore) - injects trail context (must be early so isContempCaller is set for error handlers)
   // 4. io logger - logs input/output for debug
   // 5. introspection (onBefore) - intercepts introspect requests, returns schema
-  // 6. refusal log - keeps the unwrapped event; on a caller fault at an event-source endpoint,
+  // 6. auth verify (onBefore, only where `auth` is declared) - refuses an unsigned, forged, or
+  //    expired caller before any validation runs. introspection (5) answers ahead of it by
+  //    design: a schema probe is no caller, so it needs no token (F23)
+  // 7. refusal log - keeps the unwrapped event; on a caller fault at an event-source endpoint,
   //    logs the warn line aws's drop leaves as the only trace (its onError runs before the
   //    constraint error handler answers)
-  // 7. validation (onBefore) - validates the body, then writes the envelope into `request.event`
+  // 8. validation (onBefore) - validates the body, then writes the envelope into `request.event`
+  // 9. auth covers (onBefore, only where `auth` is declared) - refuses a body its caller's
+  //    claims do not cover, which needs the validated payload
   const middlewares = [
     /**
      * .note = this family's response IS its payload, so a caller fault renders as the body
@@ -222,9 +277,14 @@ export const forAsk = <TInput, TOutput, TInputBefore = TInput>(
       asInputAfter: (request) => request.event,
       asOutputAfter: (schema) => schema,
     }),
+    // null for an endpoint that declares no auth, so its chain is unchanged. verify precedes
+    // validation, so no path reaches `invoke` with an unverified caller
+    input.auth ? genLambdaAuthVerifyMiddleware({ auth: input.auth }) : null,
     // null for an endpoint whose schema declares no source, so its chain is unchanged
     genLambdaEventRefusedLogMiddleware({ schema: input.schema.input }),
     genZodEventValidationMiddleware({ schema: input.schema.input }),
+    // `covers` reads the validated payload, so it follows validation
+    input.auth ? genLambdaAuthCoversMiddleware({ auth: input.auth }) : null,
   ].filter(isPresent);
 
   /**

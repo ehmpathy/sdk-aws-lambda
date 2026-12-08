@@ -18,10 +18,11 @@ export interface MinimalLogMethods {
 /**
  * .what = invocation input for lambda execution
  * .why = what to invoke (the endpoint) with which payload + trail exid
+ * .note = the payload is built on demand, so a response cache hit mints no signed token
  */
 export type InvocationInput = {
   endpoint: LambdaEndpoint;
-  payload: unknown;
+  getPayload: () => Promise<unknown>;
   exid: string;
   refusal: LambdaEndpointRefusal;
 };
@@ -49,13 +50,16 @@ export const executeLambdaInvocation = async <TResponse>(
     exid: input.exid,
   });
 
+  // build the payload here, past the cache lookup, so a hit never signs
+  const payload = await input.getPayload();
+
   // invoke lambda via communicator
   // @error-enrichment: all sdkLambdaInvoke errors wrapped with endpoint context
   //   - allowlist: all errors (sdk, network, timeout) → wrap with endpoint context
   //   - original error preserved via `cause` for full stack trace
   //   - throw raw error would lose which endpoint failed
   const result = await sdkLambdaInvoke(
-    { slug: input.endpoint.slug, payload: input.payload },
+    { slug: input.endpoint.slug, payload },
     { sdkLambda: context.sdkLambda },
   ).catch((error: unknown) => {
     // throw non-Error values (unexpected)

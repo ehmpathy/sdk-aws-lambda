@@ -8,6 +8,7 @@ import {
 } from '@/src/domain.objects/LambdaEndpointRefusal';
 import { askLambdaEndpoint } from '@/src/domain.operations/askLambdaEndpoint/askLambdaEndpoint';
 import { asLambdaEndpoint } from '@/src/domain.operations/asLambdaEndpoint/asLambdaEndpoint';
+import { assertLambdaAuthFitsFrame } from '@/src/domain.operations/lambdaAuth/assertLambdaAuthFitsFrame';
 import { getOneTrailExid } from '@/src/domain.operations/lambdaEndpointWire/context/getOneTrailExid';
 import { throwIfCredentialsError } from '@/src/domain.operations/lambdaEndpointWire/error/throwIfCredentialsError';
 import { getOneTrailCarrierOfEvent } from '@/src/domain.operations/lambdaEndpointWire/frame/getOneTrailCarrierOfEvent';
@@ -205,6 +206,15 @@ export const onSerialized = async <TEvent, TOutput>(
     //    declaration, carried by the header rather than the frame
     const carrier = getOneTrailCarrierOfEvent({ event: input.event });
     if (carrier === 'headers') {
+      // a signer cannot ride an envelope aws builds, so the caller hears that reason here and not
+      // the dialect refusal the ancient struct below would raise
+      assertLambdaAuthFitsFrame({
+        hasAuth: Boolean(context.auth),
+        carrier,
+        dialect: dialectValidated,
+        slug: null,
+      });
+
       // 🔴 the exid is minted ONCE, here, and pinned onto the context `askLambdaEndpoint` reads
       //    its own from. two mints would put one exid in the header and another in the call's
       //    log and errors (`getOneTrailExid` states the parity this keeps)
@@ -284,6 +294,10 @@ export const onSerialized = async <TEvent, TOutput>(
     //    test fails, because an absent trail is legal
     //    (`invariant.payload-format-compat`). it does NOT select the dialect.
     trail: { exid },
+
+    // the signer rides along, so a local run frames `{ event, trail, auth }` as the wire does;
+    // the audience is the slug, which the local identity reports as `functionName`
+    auth: context.auth,
   }).catch(asWireFunctionErrorPayload);
 
   // 🔴 one hydration, shared with the wire — so the two loci cannot disagree

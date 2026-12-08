@@ -1,0 +1,8 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`genLambdaEndpoint.forAsk with auth given: [case1] a getJob endpoint that trusts svc-gateway when: [t0] the gateway asks as customer c1, and the body agrees then: the handler runs, and reads context.auth.claims 1`] = `
+{
+  "customerUuid": "c1",
+  "exid": "exid:5d02e8b4-91c7-4f6a-b3e0-7a1c94d2f816",
+}
+`;

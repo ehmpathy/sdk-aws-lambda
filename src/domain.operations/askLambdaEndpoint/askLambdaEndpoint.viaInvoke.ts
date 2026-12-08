@@ -6,11 +6,14 @@ import type { ContextAwsLambdaCaller } from '@/src/domain.objects/ContextAwsLamb
 import type { LambdaEndpointDialect } from '@/src/domain.objects/LambdaEndpointDialect';
 import type { LambdaEndpointRefusal } from '@/src/domain.objects/LambdaEndpointRefusal';
 import { asLambdaEndpoint } from '@/src/domain.operations/asLambdaEndpoint/asLambdaEndpoint';
+import { assertLambdaAuthFitsFrame } from '@/src/domain.operations/lambdaAuth/assertLambdaAuthFitsFrame';
+import { getOneAuthOfFrame } from '@/src/domain.operations/lambdaAuth/getOneAuthOfFrame';
 import { getOneTrailExid } from '@/src/domain.operations/lambdaEndpointWire/context/getOneTrailExid';
 
 import { asAskLambdaCacheKeyOfRefusal } from './cache/asAskLambdaCacheKeyOfRefusal';
 import { asCachedExecutor } from './cache/asCachedExecutor';
 import { getAskLambdaCacheKey } from './cache/getAskLambdaCacheKey';
+import { getAskLambdaCacheKeyEvent } from './cache/getAskLambdaCacheKeyEvent';
 import type {
   InvocationContext,
   InvocationInput,
@@ -90,10 +93,26 @@ export const viaInvoke = async <TRequest, TResponse>(
   //    ⚠️ ABSENT is not unrecognized: it is the documented default, and it stays
   //       contemp so trail propagation holds for every caller that omits `struct`.
   const structOfPayload = input.struct?.payload ?? 'contemp';
-  const payload =
-    structOfPayload === 'contemp'
-      ? getLambdaPayload({ event: input.event, trail: { exid } })
-      : input.event;
+
+  // a signer on the ancient dialect cannot ride the flat body, so it is refused rather than dropped:
+  // a call the caller believes is signed must never go out unsigned
+  assertLambdaAuthFitsFrame({
+    hasAuth: Boolean(context.auth),
+    carrier: 'wrapper',
+    dialect: structOfPayload,
+    slug: endpoint.slug,
+  });
+
+  // build the payload on demand: one token per invoke, bound to the exact slug invoked, minted
+  // only on a cache miss, so a hit reads no private key and signs no token
+  const getPayload = async (): Promise<unknown> => {
+    if (structOfPayload !== 'contemp') return input.event;
+    const auth = await getOneAuthOfFrame({
+      auth: context.auth,
+      audience: endpoint.slug,
+    });
+    return getLambdaPayload({ event: input.event, trail: { exid }, auth });
+  };
 
   // get or create LambdaClient
   const sdkLambda = genLambdaSdk({
@@ -104,7 +123,7 @@ export const viaInvoke = async <TRequest, TResponse>(
   // prepare invocation input + context
   const invocationInput: InvocationInput = {
     endpoint,
-    payload,
+    getPayload,
     exid,
     refusal,
   };
@@ -118,7 +137,10 @@ export const viaInvoke = async <TRequest, TResponse>(
     asAskLambdaCacheKeyOfRefusal({
       key: getAskLambdaCacheKey({
         endpoint,
-        event: input.event as Record<string, unknown>,
+        event: getAskLambdaCacheKeyEvent({
+          event: input.event,
+          auth: context.auth ?? null,
+        }),
       }),
       refusal,
     });

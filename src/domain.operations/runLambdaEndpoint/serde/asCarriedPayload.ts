@@ -3,6 +3,7 @@ import { MalfunctionError } from 'helpful-errors';
 import type { LambdaEndpointDialect } from '@/src/domain.objects/LambdaEndpointDialect';
 import type { TrailCarrier } from '@/src/domain.objects/TrailCarrier';
 import { TRAIL_EXID_HEADER } from '@/src/domain.objects/TrailExidHeader';
+import { assertLambdaAuthFitsFrame } from '@/src/domain.operations/lambdaAuth/assertLambdaAuthFitsFrame';
 import { asHeadersWithoutKey } from '@/src/domain.operations/lambdaEndpointWire/frame/asHeadersWithoutKey';
 import { asTrailExidHeaders } from '@/src/domain.operations/lambdaEndpointWire/frame/asTrailExidHeaders';
 import { getOneTrailExidFromHeaders } from '@/src/domain.operations/lambdaEndpointWire/frame/getOneTrailExidFromHeaders';
@@ -41,13 +42,23 @@ export const asCarriedPayload = (input: {
   trail: { exid?: string } | null;
   dialect: LambdaEndpointDialect;
   carrier: TrailCarrier;
+  auth?: { token: string } | null;
 }): unknown => {
   // the carrier is exhaustive: a third one added to the type fails to compile until it is handled here
   if (input.carrier !== 'wrapper' && input.carrier !== 'headers')
     return MalfunctionError.throw('the trail carrier is not one this writes', {
       carrier: input.carrier satisfies never,
     });
+  // the wrapper carrier: `asFramedPayload` owns the guard for a token the dialect cannot carry
   if (input.carrier === 'wrapper') return asFramedPayload(input);
+
+  // the headers carrier has no frame to place a token in (F7), so a token is refused here, never dropped
+  assertLambdaAuthFitsFrame({
+    hasAuth: Boolean(input.auth),
+    carrier: input.carrier,
+    dialect: input.dialect,
+    slug: null,
+  });
 
   // ancient: the sdk adds no opt-in, exactly as a browser's request carries none
   if (input.dialect === 'ancient') return input.event;

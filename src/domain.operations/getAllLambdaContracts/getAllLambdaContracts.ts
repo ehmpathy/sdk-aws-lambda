@@ -34,7 +34,8 @@ export const getAllLambdaContracts = async (
       service: string;
     };
   },
-  context: ContextAwsLambdaCaller,
+  // introspection serves the published face and signs no call, so a signer is a type error here, never ignored
+  context: Omit<ContextAwsLambdaCaller, 'auth'>,
 ): Promise<Record<string, LambdaEndpointSchema>> => {
   // fail fast if introspection is blocked: only prep exposes schemas
   // (gate up front so no request is made and no schema can leak)

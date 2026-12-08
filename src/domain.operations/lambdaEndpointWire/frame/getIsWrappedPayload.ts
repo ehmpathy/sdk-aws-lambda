@@ -11,7 +11,29 @@
 export interface WrappedPayload<TEvent = unknown> {
   event: TEvent;
   trail: { exid?: string };
+  /**
+   * .what = the signed auth token, when the caller declared a signer
+   * .why = it rides beside the trail, never inside it or the event
+   */
+  auth?: { token: string };
 }
+
+/**
+ * .what = checks if auth has valid shape: an object that names a token string
+ * .why = a frame is told from a flat event by its shape alone, so a stray `auth` key of another
+ *        shape must read as no frame, and never as one with a token the verify step would refuse
+ */
+const isValidAuth = (auth: unknown): auth is { token: string } => {
+  if (typeof auth !== 'object' || auth === null || Array.isArray(auth))
+    return false;
+  const keys = Object.keys(auth);
+  return (
+    keys.length === 1 &&
+    keys[0] === 'token' &&
+    'token' in auth &&
+    typeof auth.token === 'string'
+  );
+};
 
 /**
  * .what = checks if trail has valid shape
@@ -29,20 +51,23 @@ const isValidTrail = (trail: unknown): trail is { exid?: string } => {
 };
 
 /**
- * .what = detects if payload is wrapped format { event, trail }
- * .why = wrapped format has exactly two keys: event and trail (valid shape)
+ * .what = detects if payload is wrapped format { event, trail } or { event, trail, auth }
+ * .why = wrapped format has exactly two keys: event and trail (valid shape), plus an `auth`
+ *        key only where the caller signed
  */
 export const getIsWrappedPayload = <TEvent = unknown>(
   payload: unknown,
 ): payload is WrappedPayload<TEvent> => {
   if (typeof payload !== 'object' || payload === null) return false;
   const keys = Object.keys(payload);
-  if (keys.length !== 2 || !keys.includes('event') || !keys.includes('trail'))
-    return false;
+  const hasAuth = keys.includes('auth');
+  if (keys.length !== (hasAuth ? 3 : 2)) return false;
+  if (!keys.includes('event') || !keys.includes('trail')) return false;
   /**
-   * .as = cast after verifying keys 'event' and 'trail' exist
+   * .as = cast after a check that keys 'event' and 'trail' exist
    * .removal = if typescript infers key presence from includes() checks
    */
-  const p = payload as { event: unknown; trail: unknown };
+  const p = payload as { event: unknown; trail: unknown; auth?: unknown };
+  if (hasAuth && !isValidAuth(p.auth)) return false;
   return isValidTrail(p.trail);
 };

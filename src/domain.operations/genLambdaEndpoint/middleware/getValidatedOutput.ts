@@ -1,11 +1,11 @@
 import { MalfunctionError } from 'helpful-errors';
 import type { ZodType } from 'zod';
 
+import { asZodIssuesMessage } from '@/src/domain.operations/asZodIssuesMessage';
 import {
-  asZodIssuesMessage,
   getZodIssuesSummary,
   type ZodIssueSummary,
-} from './getZodIssuesSummary';
+} from '@/src/domain.operations/getZodIssuesSummary';
 
 export interface OutputValidationErrorMetadata {
   issues: ZodIssueSummary[];

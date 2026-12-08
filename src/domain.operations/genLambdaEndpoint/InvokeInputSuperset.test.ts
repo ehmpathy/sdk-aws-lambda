@@ -193,6 +193,7 @@ const CONFIG_OF_SUPERSET: Record<string, true> = {
   logTranslate: true,
   cors: true,
   deserialize: true,
+  auth: true,
 };
 
 const CONFIG_PER_VARIANT: Record<string, Record<string, true>> = {
@@ -200,6 +201,7 @@ const CONFIG_PER_VARIANT: Record<string, Record<string, true>> = {
     schema: true,
     invoke: true,
     logTranslate: true,
+    auth: true,
   } satisfies Record<
     keyof GenLambdaEndpointInput<AskEvent, { ok: boolean }>,
     true
@@ -340,11 +342,12 @@ describe('the invoke-input superset, across every genLambdaEndpoint variant', ()
           expect(excluded).toEqual({
             // the runtime hands it a parsed object, and it answers its caller directly
             forAsk: ['cors', 'deserialize'],
-            // the only family whose transport is http
-            forApiGateway: [],
+            // the only family whose transport is http. `auth` is a direct invoke's alone: its frame has
+            // a place for a token, and an aws-built envelope has none (F7)
+            forApiGateway: ['auth'],
             // cors is http's
-            'forSqs.perRecord': ['cors'],
-            'forSqs.perBatch': ['cors'],
+            'forSqs.perRecord': ['auth', 'cors'],
+            'forSqs.perBatch': ['auth', 'cors'],
           });
         },
       );
@@ -358,7 +361,7 @@ describe('the invoke-input superset, across every genLambdaEndpoint variant', ()
           Object.values(CONFIG_PER_VARIANT).map(
             (members) => Object.keys(members).length,
           ),
-        ).toEqual([3, 5, 4, 4]);
+        ).toEqual([4, 5, 4, 4]);
       });
     });
 

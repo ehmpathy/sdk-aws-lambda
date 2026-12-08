@@ -37,6 +37,22 @@ export type {
 } from './domain.objects/ContextAwsLambdaServer';
 export { GeneratedFile } from './domain.objects/GeneratedFile';
 export { HttpStatusCode } from './domain.objects/HttpStatusCode';
+/**
+ * .what = the auth surface: the types a caller and an endpoint declare, and the refusal
+ * .why = a caller passes `context.auth = { claims, signer }`; an endpoint declares
+ *        `auth: { trust, claims, covers }`; a consumer catches `LambdaAuthRefusedError` by class
+ */
+export type {
+  LambdaAuthCaller,
+  LambdaAuthEndpoint,
+  LambdaAuthKey,
+  LambdaAuthSigner,
+  LambdaAuthTrustEntry,
+} from './domain.objects/LambdaAuthContext';
+export {
+  LambdaAuthRefusedError,
+  type LambdaAuthRefusedReason,
+} from './domain.objects/LambdaAuthRefusedError';
 export { LambdaCredentialsAbsentError } from './domain.objects/LambdaCredentialsAbsentError';
 export { LambdaDomainObjectNotCapturableError } from './domain.objects/LambdaDomainObjectNotCapturableError';
 export { LambdaDomainObjectRefUnbindableError } from './domain.objects/LambdaDomainObjectRefUnbindableError';
@@ -100,6 +116,7 @@ export { genApiGatewayRequestEventNormalizationMiddleware } from './domain.opera
 export { genContentTypeCoherenceMiddleware } from './domain.operations/genLambdaEndpoint/genLambdaEndpoint.forApiGateway/middleware/genContentTypeCoherenceMiddleware';
 export { genZodInputValidationMiddleware } from './domain.operations/genLambdaEndpoint/genLambdaEndpoint.forApiGateway/middleware/genZodInputValidationMiddleware';
 export type {
+  ContextAuthVerified,
   EndpointOperation,
   FlatPayload,
   GenLambdaEndpointContext,
@@ -179,7 +196,6 @@ export {
   type OutputValidationErrorMetadata,
 } from './domain.operations/genLambdaEndpoint/middleware/getValidatedOutput';
 export type { ValidationErrorMetadata } from './domain.operations/genLambdaEndpoint/middleware/getValidationError';
-export type { ZodIssueSummary } from './domain.operations/genLambdaEndpoint/middleware/getZodIssuesSummary';
 /**
  * .what = the `logTranslate` config type
  * .note = `TranslateLog` is public because `logTranslate` accepts it, and it replaces the
@@ -203,6 +219,12 @@ export {
   type GetOneLambdaContractInput,
   getOneLambdaContract,
 } from './domain.operations/getOneLambdaContract/getOneLambdaContract';
+export type { ZodIssueSummary } from './domain.operations/getZodIssuesSummary';
+/**
+ * .what = a throwaway es256 key pair for a test that drives an authed endpoint
+ * .why = `entry` goes to the endpoint's `trust`, `signer` to the caller's `context.auth`
+ */
+export { genLambdaAuthKeyPairForTest } from './domain.operations/lambdaAuth/genLambdaAuthKeyPairForTest';
 /**
  * .what = the headers that opt an http request into the contemp dialect, and carry its trail
  * .why = any http client (fetch, axios, ky) spreads this into its request

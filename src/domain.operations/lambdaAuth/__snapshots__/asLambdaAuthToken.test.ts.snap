@@ -1,0 +1,35 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`asLambdaAuthToken a private key getter that rejects raises a malfunction that names the signer 1`] = `
+{
+  "class": "MalfunctionError",
+  "headline": "💥 MalfunctionError: auth signer key unreadable",
+  "metadata": {
+    "cause": "[masked]",
+    "hint": "the caller cannot sign, so it does not call. set the private key where the signer reads it, then retry",
+    "issuer": "svc-gateway",
+    "kid": "svc-gateway.test",
+  },
+}
+`;
+
+exports[`asLambdaAuthToken a private key getter that resolves mints a three part token 1`] = `
+{
+  "body": {
+    "aud": "svc-jobs-prod-getJob",
+    "caller": {
+      "as": "customer",
+    },
+    "exp": "<masked>",
+    "iat": "<masked>",
+    "iss": "svc-gateway",
+    "nbf": "<masked>",
+    "sub": "svc-gateway",
+  },
+  "header": {
+    "alg": "ES256",
+    "kid": "svc-gateway.test",
+    "typ": "JWT",
+  },
+}
+`;
