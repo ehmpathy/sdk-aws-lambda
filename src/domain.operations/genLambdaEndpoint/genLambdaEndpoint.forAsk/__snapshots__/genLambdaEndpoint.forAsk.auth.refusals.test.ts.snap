@@ -1,0 +1,251 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`genLambdaEndpoint.forAsk with auth, the refusals as snapshots given: [case1] each refusal reason, on the contemp dialect when: [t0] the token is signed by a stranger then: the refusal body is pinned 1`] = `
+{
+  "error": {
+    "_serde": "LambdaEndpointError::contemp@v1",
+    "class": "ConstraintError",
+    "details": {
+      "hint": "the signature does not verify against the key svc-gateway.2026-12. the signer's private key must pair with the public key this endpoint trusts",
+      "issuer": "svc-gateway",
+      "kid": "svc-gateway.2026-12",
+      "reason": "forged",
+      "tokenLength": "<masked>",
+    },
+    "message": "✋ LambdaAuthRefusedError: auth refused: forged
+
+{
+  "reason": "forged",
+  "hint": "the signature does not verify against the key svc-gateway.2026-12. the signer's private key must pair with the public key this endpoint trusts",
+  "issuer": "svc-gateway",
+  "kid": "svc-gateway.2026-12",
+  "tokenLength": "<masked>"
+}",
+  },
+}
+`;
+
+exports[`genLambdaEndpoint.forAsk with auth, the refusals as snapshots given: [case1] each refusal reason, on the contemp dialect when: [t1] the token is long past its exp then: the refusal body is pinned 1`] = `
+{
+  "error": {
+    "_serde": "LambdaEndpointError::contemp@v1",
+    "class": "ConstraintError",
+    "details": {
+      "expiredAt": "<masked-stamp>",
+      "hint": "the token expired <masked>s ago, past the 5s skew. mint a fresh token per invoke; askLambdaEndpoint does so when given a signer",
+      "issuer": "svc-gateway",
+      "reason": "expired",
+      "skew": "PT5S",
+    },
+    "message": "✋ LambdaAuthRefusedError: auth refused: expired
+
+{
+  "reason": "expired",
+  "hint": "the token expired <masked>s ago, past the 5s skew. mint a fresh token per invoke; askLambdaEndpoint does so when given a signer",
+  "issuer": "svc-gateway",
+  "expiredAt": "<masked-stamp>",
+  "skew": "PT5S"
+}",
+  },
+}
+`;
+
+exports[`genLambdaEndpoint.forAsk with auth, the refusals as snapshots given: [case1] each refusal reason, on the contemp dialect when: [t2] the token is not valid until a time well ahead then: the refusal body is pinned 1`] = `
+{
+  "error": {
+    "_serde": "LambdaEndpointError::contemp@v1",
+    "class": "ConstraintError",
+    "details": {
+      "hint": "the token is not valid until <masked>s from now, past the 5s skew. the signer's clock runs ahead of this endpoint's; check the signer's time sync. the token is not at fault, and a re-mint on a fixed clock passes",
+      "issuer": "svc-gateway",
+      "reason": "early",
+      "skew": "PT5S",
+      "validFrom": "<masked-stamp>",
+    },
+    "message": "✋ LambdaAuthRefusedError: auth refused: early
+
+{
+  "reason": "early",
+  "hint": "the token is not valid until <masked>s from now, past the 5s skew. the signer's clock runs ahead of this endpoint's; check the signer's time sync. the token is not at fault, and a re-mint on a fixed clock passes",
+  "issuer": "svc-gateway",
+  "validFrom": "<masked-stamp>",
+  "skew": "PT5S"
+}",
+  },
+}
+`;
+
+exports[`genLambdaEndpoint.forAsk with auth, the refusals as snapshots given: [case1] each refusal reason, on the contemp dialect when: [t3] the token was minted for another function then: the refusal body is pinned 1`] = `
+{
+  "error": {
+    "_serde": "LambdaEndpointError::contemp@v1",
+    "class": "ConstraintError",
+    "details": {
+      "audienceExpected": "svc-jobs-prod-getJob",
+      "audienceFound": "svc-jobs-prod-getOtherJob",
+      "hint": "the token was minted for svc-jobs-prod-getOtherJob. a token is minted for one function; send it only to the function it names. a name that differs by alias or stage names another function",
+      "issuer": "svc-gateway",
+      "reason": "audience",
+    },
+    "message": "✋ LambdaAuthRefusedError: auth refused: audience
+
+{
+  "reason": "audience",
+  "hint": "the token was minted for svc-jobs-prod-getOtherJob. a token is minted for one function; send it only to the function it names. a name that differs by alias or stage names another function",
+  "issuer": "svc-gateway",
+  "audienceExpected": "svc-jobs-prod-getJob",
+  "audienceFound": "svc-jobs-prod-getOtherJob"
+}",
+  },
+}
+`;
+
+exports[`genLambdaEndpoint.forAsk with auth, the refusals as snapshots given: [case1] each refusal reason, on the contemp dialect when: [t4] the claims do not fit the endpoint schema then: the refusal body is pinned, with no claimed value in it 1`] = `
+{
+  "error": {
+    "_serde": "LambdaEndpointError::contemp@v1",
+    "class": "ConstraintError",
+    "details": {
+      "hint": "the token verified, but its claims do not fit this endpoint's claims schema. align the signer's claims with the schema at claims.as",
+      "issuer": "svc-gateway",
+      "issues": [
+        {
+          "code": "invalid_value",
+          "path": "claims.as",
+        },
+      ],
+      "reason": "claims",
+    },
+    "message": "✋ LambdaAuthRefusedError: auth refused: claims
+
+{
+  "reason": "claims",
+  "hint": "the token verified, but its claims do not fit this endpoint's claims schema. align the signer's claims with the schema at claims.as",
+  "issuer": "svc-gateway",
+  "issues": [
+    {
+      "path": "claims.as",
+      "code": "invalid_value"
+    }
+  ]
+}",
+  },
+}
+`;
+
+exports[`genLambdaEndpoint.forAsk with auth, the refusals as snapshots given: [case1] each refusal reason, on the contemp dialect when: [t5] the body names a caller the claims contradict then: the refusal body is pinned 1`] = `
+{
+  "error": {
+    "_serde": "LambdaEndpointError::contemp@v1",
+    "class": "ConstraintError",
+    "details": {
+      "hint": "the body names a caller the auth context contradicts. build the body from the same lookup that built the claims, or drop it from the body and read the caller from context.auth",
+      "reason": "contradicted",
+    },
+    "message": "✋ LambdaAuthRefusedError: auth refused: contradicted
+
+{
+  "reason": "contradicted",
+  "hint": "the body names a caller the auth context contradicts. build the body from the same lookup that built the claims, or drop it from the body and read the caller from context.auth"
+}",
+  },
+}
+`;
+
+exports[`genLambdaEndpoint.forAsk with auth, the refusals as snapshots given: [case1] each refusal reason, on the contemp dialect when: [t6] the token is no jwt then: the refusal body is pinned 1`] = `
+{
+  "error": {
+    "_serde": "LambdaEndpointError::contemp@v1",
+    "class": "ConstraintError",
+    "details": {
+      "hint": "the auth token is not a jwt. askLambdaEndpoint mints a jwt when given a signer; a hand-built frame must carry one",
+      "reason": "malformed",
+      "tokenLength": "<masked>",
+    },
+    "message": "✋ LambdaAuthRefusedError: auth refused: malformed
+
+{
+  "reason": "malformed",
+  "hint": "the auth token is not a jwt. askLambdaEndpoint mints a jwt when given a signer; a hand-built frame must carry one",
+  "tokenLength": "<masked>"
+}",
+  },
+}
+`;
+
+exports[`genLambdaEndpoint.forAsk with auth, the refusals as snapshots given: [case1] each refusal reason, on the contemp dialect when: [t7] the request carries no token then: the refusal body is pinned 1`] = `
+{
+  "error": {
+    "_serde": "LambdaEndpointError::contemp@v1",
+    "class": "ConstraintError",
+    "details": {
+      "dialect": "contemp",
+      "hint": "this endpoint declares auth, and the request carried no token. invoke through askLambdaEndpoint with context.auth = { claims, signer }",
+      "issuers": [
+        "svc-gateway",
+      ],
+      "reason": "absent",
+    },
+    "message": "✋ LambdaAuthRefusedError: auth refused: absent
+
+{
+  "reason": "absent",
+  "hint": "this endpoint declares auth, and the request carried no token. invoke through askLambdaEndpoint with context.auth = { claims, signer }",
+  "issuers": [
+    "svc-gateway"
+  ],
+  "dialect": "contemp"
+}",
+  },
+}
+`;
+
+exports[`genLambdaEndpoint.forAsk with auth, the refusals as snapshots given: [case2] a caller on the ancient dialect, with a flat body when: [t0] the request carries no token then: the ancient refusal body is pinned 1`] = `
+{
+  "details": {
+    "dialect": "ancient",
+    "hint": "this endpoint declares auth, and the request carried no token. invoke through askLambdaEndpoint with context.auth = { claims, signer }",
+    "issuers": [
+      "svc-gateway",
+    ],
+    "reason": "absent",
+  },
+  "errorMessage": "✋ LambdaAuthRefusedError: auth refused: absent
+
+{
+  "reason": "absent",
+  "hint": "this endpoint declares auth, and the request carried no token. invoke through askLambdaEndpoint with context.auth = { claims, signer }",
+  "issuers": [
+    "svc-gateway"
+  ],
+  "dialect": "ancient"
+}",
+  "errorType": "BadRequestError",
+}
+`;
+
+exports[`genLambdaEndpoint.forAsk with auth, the refusals as snapshots given: [case3] a trust key the endpoint cannot use when: [t0] the key getter fails then: the malfunction is pinned 1`] = `
+{
+  "class": "MalfunctionError",
+  "headline": "💥 MalfunctionError: auth trust key unreadable",
+  "metadata": {
+    "cause": "[masked]",
+    "hint": "the endpoint cannot verify, so it does not serve. set the public key where the trust entry reads it, then retry; a failed read is never cached",
+    "issuer": "svc-gateway",
+    "kid": "svc-gateway.test",
+  },
+}
+`;
+
+exports[`genLambdaEndpoint.forAsk with auth, the refusals as snapshots given: [case3] a trust key the endpoint cannot use when: [t1] the key is not a public key then: the malfunction is pinned 1`] = `
+{
+  "class": "MalfunctionError",
+  "headline": "💥 MalfunctionError: auth trust key unparseable",
+  "metadata": {
+    "cause": "[masked]",
+    "hint": "the trust entry must name an es256 public key, as pem",
+    "issuer": "svc-gateway",
+    "kid": "svc-gateway.test",
+  },
+}
+`;

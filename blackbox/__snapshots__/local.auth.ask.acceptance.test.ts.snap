@@ -1,0 +1,186 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`user journey: a gateway asks an endpoint, and the endpoint reads its caller from signed claims given: [case1] a getJob endpoint that trusts svc-gateway when: [t0] the gateway signs claims for customer c1 then: the endpoint reads the caller from the verified claims 1`] = `
+{
+  "customerUuid": "c1",
+}
+`;
+
+exports[`user journey: a gateway asks an endpoint, and the endpoint reads its caller from signed claims given: [case1] a getJob endpoint that trusts svc-gateway when: [t1] a stranger signs with a key the endpoint does not trust then: the caller meets a refusal that names forged 1`] = `
+{
+  "class": "LambdaEndpointRefusedError",
+  "message": "💥 LambdaEndpointRefusedError: svc-jobs-prod-getJob refused the request: auth refused: forged
+
+{
+  "reason": "forged",
+  "hint": "the signature does not verify against the key svc-gateway.2026-12. the signer's private key must pair with the public key this endpoint trusts",
+  "issuer": "svc-gateway",
+  "kid": "svc-gateway.2026-12",
+  "tokenLength": "<masked>"
+}
+
+this caller composed the request. if it forwards its own caller's input verbatim, opt in with refusal: { as: 'ConstraintError' }
+
+{
+  "endpoint": {
+    "service": "svc-jobs",
+    "access": "prod",
+    "function": "getJob",
+    "slug": "svc-jobs-prod-getJob"
+  },
+  "exid": "exid:<masked>",
+  "details": {
+    "reason": "forged",
+    "hint": "the signature does not verify against the key svc-gateway.2026-12. the signer's private key must pair with the public key this endpoint trusts",
+    "issuer": "svc-gateway",
+    "kid": "svc-gateway.2026-12",
+    "tokenLength": "<masked>"
+  },
+  "errorType": "ConstraintError"
+}",
+}
+`;
+
+exports[`user journey: a gateway asks an endpoint, and the endpoint reads its caller from signed claims given: [case1] a getJob endpoint that trusts svc-gateway when: [t2] the gateway passes no signer then: the caller meets a refusal that names absent 1`] = `
+{
+  "class": "LambdaEndpointRefusedError",
+  "message": "💥 LambdaEndpointRefusedError: svc-jobs-prod-getJob refused the request: auth refused: absent
+
+{
+  "reason": "absent",
+  "hint": "this endpoint declares auth, and the request carried no token. invoke through askLambdaEndpoint with context.auth = { claims, signer }",
+  "issuers": [
+    "svc-gateway"
+  ],
+  "dialect": "contemp"
+}
+
+this caller composed the request. if it forwards its own caller's input verbatim, opt in with refusal: { as: 'ConstraintError' }
+
+{
+  "endpoint": {
+    "service": "svc-jobs",
+    "access": "prod",
+    "function": "getJob",
+    "slug": "svc-jobs-prod-getJob"
+  },
+  "exid": "exid:<masked>",
+  "details": {
+    "reason": "absent",
+    "hint": "this endpoint declares auth, and the request carried no token. invoke through askLambdaEndpoint with context.auth = { claims, signer }",
+    "issuers": [
+      "svc-gateway"
+    ],
+    "dialect": "contemp"
+  },
+  "errorType": "ConstraintError"
+}",
+}
+`;
+
+exports[`user journey: a gateway asks an endpoint, and the endpoint reads its caller from signed claims given: [case1] a getJob endpoint that trusts svc-gateway when: [t3] the gateway signs customer c1, and the body names customer c2 then: the claims win, and the caller meets a refusal that names contradicted 1`] = `
+{
+  "class": "LambdaEndpointRefusedError",
+  "message": "💥 LambdaEndpointRefusedError: svc-jobs-prod-getJob refused the request: auth refused: contradicted
+
+{
+  "reason": "contradicted",
+  "hint": "the body names a caller the auth context contradicts. build the body from the same lookup that built the claims, or drop it from the body and read the caller from context.auth"
+}
+
+this caller composed the request. if it forwards its own caller's input verbatim, opt in with refusal: { as: 'ConstraintError' }
+
+{
+  "endpoint": {
+    "service": "svc-jobs",
+    "access": "prod",
+    "function": "getJob",
+    "slug": "svc-jobs-prod-getJob"
+  },
+  "exid": "exid:<masked>",
+  "details": {
+    "reason": "contradicted",
+    "hint": "the body names a caller the auth context contradicts. build the body from the same lookup that built the claims, or drop it from the body and read the caller from context.auth"
+  },
+  "errorType": "ConstraintError"
+}",
+}
+`;
+
+exports[`user journey: a gateway asks an endpoint, and the endpoint reads its caller from signed claims given: [case1] a getJob endpoint that trusts svc-gateway when: [t4] the gateway signs claims that break the endpoint schema then: the caller meets a refusal that names claims 1`] = `
+{
+  "class": "LambdaEndpointRefusedError",
+  "message": "💥 LambdaEndpointRefusedError: svc-jobs-prod-getJob refused the request: auth refused: claims
+
+{
+  "reason": "claims",
+  "hint": "the token verified, but its claims do not fit this endpoint's claims schema. align the signer's claims with the schema at claims.customerUuid",
+  "issuer": "svc-gateway",
+  "issues": [
+    {
+      "path": "claims.customerUuid",
+      "code": "invalid_type"
+    }
+  ]
+}
+
+this caller composed the request. if it forwards its own caller's input verbatim, opt in with refusal: { as: 'ConstraintError' }
+
+{
+  "endpoint": {
+    "service": "svc-jobs",
+    "access": "prod",
+    "function": "getJob",
+    "slug": "svc-jobs-prod-getJob"
+  },
+  "exid": "exid:<masked>",
+  "details": {
+    "reason": "claims",
+    "hint": "the token verified, but its claims do not fit this endpoint's claims schema. align the signer's claims with the schema at claims.customerUuid",
+    "issuer": "svc-gateway",
+    "issues": [
+      {
+        "path": "claims.customerUuid",
+        "code": "invalid_type"
+      }
+    ]
+  },
+  "errorType": "ConstraintError"
+}",
+}
+`;
+
+exports[`user journey: a gateway asks an endpoint, and the endpoint reads its caller from signed claims given: [case2] an endpoint that reads another function as its own name when: [t0] the gateway signs a token for the function it asked then: the token binds the asked function, so a function that reads another name as its own refuses it for audience 1`] = `
+{
+  "class": "LambdaEndpointRefusedError",
+  "message": "💥 LambdaEndpointRefusedError: svc-jobs-prod-getJob refused the request: auth refused: audience
+
+{
+  "reason": "audience",
+  "hint": "the token was minted for svc-jobs-prod-getJob. a token is minted for one function; send it only to the function it names. a name that differs by alias or stage names another function",
+  "issuer": "svc-gateway",
+  "audienceExpected": "svc-other-prod-getJob",
+  "audienceFound": "svc-jobs-prod-getJob"
+}
+
+this caller composed the request. if it forwards its own caller's input verbatim, opt in with refusal: { as: 'ConstraintError' }
+
+{
+  "endpoint": {
+    "service": "svc-jobs",
+    "access": "prod",
+    "function": "getJob",
+    "slug": "svc-jobs-prod-getJob"
+  },
+  "exid": "exid:<masked>",
+  "details": {
+    "reason": "audience",
+    "hint": "the token was minted for svc-jobs-prod-getJob. a token is minted for one function; send it only to the function it names. a name that differs by alias or stage names another function",
+    "issuer": "svc-gateway",
+    "audienceExpected": "svc-other-prod-getJob",
+    "audienceFound": "svc-jobs-prod-getJob"
+  },
+  "errorType": "ConstraintError"
+}",
+}
+`;

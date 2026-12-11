@@ -1,0 +1,15 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`genLambdaAuthVerifyMiddleware given: [case1] a verify step over a trusted key pair when: [t0] a token signed by a stranger arrives, with a log present then: the warn line, as an operator reads it 1`] = `
+[
+  {
+    "message": "lambda.auth.refused",
+    "metadata": {
+      "issuer": "svc-gateway",
+      "kid": "svc-gateway.2026-12",
+      "reason": "forged",
+      "tokenLength": "<masked>",
+    },
+  },
+]
+`;

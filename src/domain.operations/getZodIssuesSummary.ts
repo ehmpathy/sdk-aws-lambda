@@ -35,20 +35,3 @@ export const getZodIssuesSummary = (input: {
     code: issue.code,
   }));
 };
-
-/**
- * .what = renders a summary as the one-line `path: message` list an error carries in its title
- * .why = an error's `.message` is the only part a log line, a stack trace, or a caller's
- *        `console.error` shows without a decode of the metadata — so the PATHS have to be in it
- *        (rule.require.errors-name-the-fix: what went wrong, and where)
- *
- * .note = it lives HERE, beside `getZodIssuesSummary`, rather than at either border. the two
- *         borders throw different classes (`ConstraintError` in, `MalfunctionError` out) and
- *         name different fixes — but the RENDER of a path list is one guarantee, so it has one
- *         home (rule.forbid.parallel-codepaths). a copy at the second border is the copy that
- *         would rot, and the root-token note above already names every surface this must reach
- */
-export const asZodIssuesMessage = (input: {
-  issues: ZodIssueSummary[];
-}): string =>
-  input.issues.map((issue) => `${issue.path}: ${issue.message}`).join('; ');

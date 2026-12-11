@@ -53,7 +53,8 @@ export const getOneLambdaContract = async (
       function: string;
     };
   },
-  context: ContextAwsLambdaCaller,
+  // introspection serves the published face and signs no call, so a signer is a type error here, never ignored
+  context: Omit<ContextAwsLambdaCaller, 'auth'>,
 ): Promise<LambdaEndpointSchema> => {
   // build the endpoint from the selector + ambient access (computes slug)
   const endpoint = asLambdaEndpoint({

@@ -10,6 +10,7 @@ request is wrong, the endpoint is fine, and a retry of the same bytes fails the 
 | the error an asker throws when a peer refuses | `LambdaEndpointRefusedError` | `[...noun][state]`: the endpoint, refused |
 | the asker's opt that names that error's class | `LambdaEndpointRefusal` — `{ as }` | `askLambdaEndpoint`, `.viaApiGateway` input key `refusal` |
 | an sqs message the schema declines | `sqs.record.refused`, `logSqsRecordRefused` | `forSqs.*` |
+| a token the endpoint cannot trust, or a body the token's claims contradict | `LambdaAuthRefusedError`, `lambda.auth.refused` | `forAsk`'s `auth` option; the reason rides in `details.reason` |
 | the cast from a peer's verdict | `asErrorFromPeerRefusal` | both ask roads |
 
 ## .the etymology

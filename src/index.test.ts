@@ -162,6 +162,8 @@ describe('[case1] the migrant swaps the import', () => {
             'BadRequestError',
             'GeneratedFile',
             'HttpStatusCode',
+            // the auth surface: the refusal, and the test pair that drives it
+            'LambdaAuthRefusedError',
             'LambdaCredentialsAbsentError',
             'LambdaDomainObjectNotCapturableError',
             'LambdaDomainObjectRefUnbindableError',
@@ -197,6 +199,7 @@ describe('[case1] the migrant swaps the import', () => {
             'genInternalServiceErrorMiddleware',
             'genIntrospectionMiddleware',
             'genIoLoggerMiddleware',
+            'genLambdaAuthKeyPairForTest',
             'genLambdaEndpoint',
             'genServiceSdk',
             'genTrailMiddleware',

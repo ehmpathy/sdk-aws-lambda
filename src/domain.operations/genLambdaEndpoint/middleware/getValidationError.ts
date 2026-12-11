@@ -1,11 +1,11 @@
 import { ConstraintError } from 'helpful-errors';
 import type { ZodError } from 'zod';
 
+import { asZodIssuesMessage } from '@/src/domain.operations/asZodIssuesMessage';
 import {
-  asZodIssuesMessage,
   getZodIssuesSummary,
   type ZodIssueSummary,
-} from './getZodIssuesSummary';
+} from '@/src/domain.operations/getZodIssuesSummary';
 
 export interface ValidationErrorMetadata {
   issues: ZodIssueSummary[];

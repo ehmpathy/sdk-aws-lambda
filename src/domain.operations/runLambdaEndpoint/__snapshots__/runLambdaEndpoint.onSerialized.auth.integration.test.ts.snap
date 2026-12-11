@@ -1,0 +1,33 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`runLambdaEndpoint.onSerialized with an auth context given: [case1] a local endpoint that echoes the frame it receives when: [t0] the run carries claims and a signer then: the frame as emitted, with the moments masked 1`] = `
+{
+  "keys": [
+    "auth",
+    "event",
+    "trail",
+  ],
+  "token": {
+    "body": {
+      "aud": "svc-example-test-getJob",
+      "caller": {
+        "as": "customer",
+        "customerUuid": "c1",
+      },
+      "exp": "<masked>",
+      "iat": "<masked>",
+      "iss": "svc-suite",
+      "nbf": "<masked>",
+      "sub": "svc-suite",
+    },
+    "header": {
+      "alg": "ES256",
+      "kid": "svc-suite.test",
+      "typ": "JWT",
+    },
+  },
+  "trail": {
+    "exid": "<masked>",
+  },
+}
+`;

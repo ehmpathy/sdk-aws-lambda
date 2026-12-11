@@ -1,4 +1,6 @@
 import type { LambdaEndpointDialect } from '@/src/domain.objects/LambdaEndpointDialect';
+import { assertLambdaAuthFitsFrame } from '@/src/domain.operations/lambdaAuth/assertLambdaAuthFitsFrame';
+import { asContempFrame } from '@/src/domain.operations/lambdaEndpointWire/frame/asContempFrame';
 
 /**
  * .what = casts an event into the payload frame a given dialect sends
@@ -37,28 +39,34 @@ export const asFramedPayload = (input: {
   event: unknown;
   trail: { exid?: string } | null;
   dialect: LambdaEndpointDialect;
+  /**
+   * .what = the signed token, placed in the contemp frame beside the trail
+   * .note = optional, and absent on a caller with no signer, so that frame stays two keys
+   */
+  auth?: { token: string } | null;
 }): unknown => {
+  // the sink guard: a token the ancient dialect cannot carry is refused here, never dropped, so no
+  // caller of this operation can skip it
+  assertLambdaAuthFitsFrame({
+    hasAuth: Boolean(input.auth),
+    carrier: 'wrapper',
+    dialect: input.dialect,
+    slug: null,
+  });
+
   // contemp: the wrapper IS the declaration. an absent exid is legal —
   // genTrailMiddleware generates one, exactly as it does for askLambdaEndpoint.
   //
-  // .note = the wrapper carries the exid and NO other trail field, which is what
-  //   getLambdaPayload does for the wire (`serde/getLambdaPayload.ts:9-12`). the
-  //   two are not merged because that one demands an exid where this one may not
-  //   have it — but they must agree on the shape they emit, and they do. forward
-  //   the whole trail here and a `stack` survives at this boundary, then gets
-  //   dropped by the wire.
-  //
-  // 🔴 the agreement is CLAMPED, not held by this comment alone:
-  //   `lambdaEndpointWire/frame/contempFrameEmittersAgree.test.ts` asserts both
-  //   emitters produce the identical frame for an exid-bearing input, so a future
-  //   divergence (a new field on one and not the other) goes red.
+  // .note = both emitters build the frame through `asContempFrame`, so they cannot diverge
   if (input.dialect === 'contemp')
-    return {
+    return asContempFrame({
       event: input.event,
-      trail: input.trail?.exid ? { exid: input.trail.exid } : {},
-    };
+      exid: input.trail?.exid ?? null,
+      auth: input.auth ?? null,
+    });
 
   // ancient: the event crosses untouched. no wrapper, so getIsWrappedPayload stays
-  // false and the endpoint answers in the dialect the caller declared.
+  // false and the endpoint answers in the dialect the caller declared. a token cannot ride
+  // it, so the sink guard above refuses a signer here, and it is never dropped.
   return input.event;
 };

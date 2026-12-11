@@ -1,6 +1,9 @@
 import type { Context } from 'aws-lambda';
 
+import type { LambdaAuthCaller } from '@/src/domain.objects/LambdaAuthContext';
 import type { LambdaEndpointDialect } from '@/src/domain.objects/LambdaEndpointDialect';
+import { assertLambdaAuthFitsFrame } from '@/src/domain.operations/lambdaAuth/assertLambdaAuthFitsFrame';
+import { getOneAuthOfFrame } from '@/src/domain.operations/lambdaAuth/getOneAuthOfFrame';
 import { getOneTrailCarrierOfEvent } from '@/src/domain.operations/lambdaEndpointWire/frame/getOneTrailCarrierOfEvent';
 import { getOneTrailCarrierOfHandler } from '@/src/domain.operations/lambdaEndpointWire/frame/getOneTrailCarrierOfHandler';
 
@@ -143,6 +146,15 @@ export const onReferenced = async <
    * overrides for the aws lambda context the handler receives
    */
   context?: Partial<Context>;
+
+  /**
+   * who the caller signs as. a test of an authed endpoint passes a signer here, as a caller passes
+   * `context.auth` to `askLambdaEndpoint`. the token's audience is the handler's `functionName`.
+   *
+   * .note = a plain input, never a second argument: this operation's arity is pinned at one, since
+   *         the arity is what bars a locus here (`define.lambda-endpoint-run-boundary`)
+   */
+  auth?: LambdaAuthCaller;
 }): Promise<LambdaEndpointRunOutput<TOutput, TDialect>> => {
   // 🔴 an ABSENT event is REFUSED, never defaulted to `{}`. the corpus settles
   //    the direction: `event: {}` is the measured convention for an endpoint
@@ -172,15 +184,30 @@ export const onReferenced = async <
   // `of: 'event'` — a refusal here is the CALLER's payload, so it raises a ConstraintError
   const eventStripped = asWireStripped({ value: input.event, of: 'event' });
 
+  const context = asLambdaContext(input.context);
+
+  // a signer with no frame to ride is refused before any token is minted, never dropped
+  assertLambdaAuthFitsFrame({
+    hasAuth: Boolean(input.auth),
+    carrier,
+    dialect,
+    slug: null,
+  });
+
+  // mint one token, bound to the function name the handler will read as its own
+  const auth = await getOneAuthOfFrame({
+    auth: input.auth,
+    audience: context.functionName,
+  });
+
   // frame the payload, so the endpoint reads the dialect the caller declared
   const payload = asCarriedPayload({
     event: eventStripped,
     trail: input.trail ?? null,
     dialect,
     carrier,
+    auth,
   });
-
-  const context = asLambdaContext(input.context);
 
   // shared with the serialized boundary, which needs it ahead of its delegation
   assertHandlerIsRunnable({ handler: input.handler });
