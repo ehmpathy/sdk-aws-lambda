@@ -6,12 +6,15 @@
  *   - rhx keyrack unlock --owner ehmpath --env test
  *   - svc-prep-getEventEcho lambda deployed (see provision/aws.infra/account=demo/)
  */
+
 import { genContextLogTrail } from 'sdk-logs';
+import { createCache } from 'simple-in-memory-cache';
 import { getError, given, then, useThen, when } from 'test-fns';
 
 import { LambdaEndpointError } from '@/src/domain.objects/LambdaEndpointError';
 
 import { askLambdaEndpoint } from './askLambdaEndpoint';
+import { asCacheWithoutSet } from './cache/asCacheWithoutSet';
 
 /**
  * .what = generates test log context
@@ -150,4 +153,64 @@ describe('askLambdaEndpoint', () => {
       });
     });
   });
+
+  given(
+    '[case3] a response cache the owner writes, over the real lambda',
+    () => {
+      type AskedEcho = {
+        echo: { message: string; trail: { exid: string } };
+        meta: { functionName: string; invokedAt: string };
+      };
+      when(
+        '[t0] the cache is read-only and the key is absent, asked twice',
+        () => {
+          const asked = useThen('both asks answer from the peer', async () => {
+            const cacheInner = createCache<AskedEcho>();
+            const context = {
+              ...genTestLog(),
+              env: { access: 'prep' as const, region: 'us-east-1' },
+              cache: { response: asCacheWithoutSet(cacheInner) },
+            };
+            const input = {
+              which: { service: 'svc', function: 'getEventEcho' },
+              event: { message: 'read-only' },
+            };
+            const first = await askLambdaEndpoint<
+              { message: string },
+              AskedEcho
+            >(input, context);
+            const second = await askLambdaEndpoint<
+              { message: string },
+              AskedEcho
+            >(input, context);
+            return { first, second, keys: cacheInner.keys() };
+          });
+
+          then('each ask returns the answer of the real peer', () => {
+            expect(asked.first.echo.message).toBe('read-only');
+            expect(asked.second.echo.message).toBe('read-only');
+            // the masks hide the per-ask fields, so two real sends are proven by the exids that differ
+            expect(asked.first.echo.trail.exid).not.toEqual(
+              asked.second.echo.trail.exid,
+            );
+            // the trail exid and the invoke time differ per ask, so they are masked and the rest of the answer is pinned whole
+            const asMasked = (answer: typeof asked.first) => ({
+              ...answer,
+              echo: { ...answer.echo, trail: { exid: '[masked]' } },
+              meta: { ...answer.meta, invokedAt: '[masked]' },
+            });
+            expect({
+              first: asMasked(asked.first),
+              second: asMasked(asked.second),
+              keys: asked.keys,
+            }).toMatchSnapshot();
+          });
+
+          then('the owned cache is never written', () => {
+            expect(asked.keys).toEqual([]);
+          });
+        },
+      );
+    },
+  );
 });

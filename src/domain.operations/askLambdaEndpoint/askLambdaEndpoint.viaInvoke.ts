@@ -59,6 +59,12 @@ export const viaInvoke = async <TRequest, TResponse>(
   context: ContextAwsLambdaCaller & {
     cache?: {
       response?: SimpleCache<TResponse>;
+      /**
+       * .what = the in-flight cache that lets concurrent asks of one key share one send
+       * .note = takes effect only beside `response`; alone, it is dropped
+       * .note = supply one `dedupe` cache across asks to share a send: with none, each ask builds
+       *         its own default, so a burst sends once per ask
+       */
       dedupe?: SimpleInMemoryCache<TResponse>;
     };
   },

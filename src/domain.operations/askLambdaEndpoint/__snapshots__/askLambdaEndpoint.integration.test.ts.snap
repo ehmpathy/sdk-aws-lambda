@@ -22,3 +22,33 @@ exports[`askLambdaEndpoint given: [case2] lambda does not exist when: [t0] invok
   "name": "LambdaEndpointError",
 }
 `;
+
+exports[`askLambdaEndpoint given: [case3] a response cache the owner writes, over the real lambda when: [t0] the cache is read-only and the key is absent, asked twice then: each ask returns the answer of the real peer 1`] = `
+{
+  "first": {
+    "echo": {
+      "message": "read-only",
+      "trail": {
+        "exid": "[masked]",
+      },
+    },
+    "meta": {
+      "functionName": "svc-prep-getEventEcho",
+      "invokedAt": "[masked]",
+    },
+  },
+  "keys": [],
+  "second": {
+    "echo": {
+      "message": "read-only",
+      "trail": {
+        "exid": "[masked]",
+      },
+    },
+    "meta": {
+      "functionName": "svc-prep-getEventEcho",
+      "invokedAt": "[masked]",
+    },
+  },
+}
+`;
