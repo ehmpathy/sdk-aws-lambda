@@ -9,7 +9,7 @@
 
 ## .taken
 A.
-- zero users of the switch in `ehmpathy/*` or `ahbode/*` beyond with-simple-cache itself (control: the same search finds its 10 lines in with-simple-cache)
+- no caller of the switch found in the ehmpathy org beyond with-simple-cache itself (control: the same search finds its 10 lines in with-simple-cache)
 - the root cause is upstream: a partial `bypass` should merge with the defaults, not replace them
 - `CACHE_BYPASS_SET` is moot here; the read-only branch always skips the set
 
