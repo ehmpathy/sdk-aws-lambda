@@ -6,7 +6,7 @@
 
 ## .taken — the function, 60s
 - the endpoint reads its own name from the lambda `Context.functionName`, which aws supplies and no caller can set
-- so a token captured from a `getJob` call cannot be replayed at `updateJob`
+- so a token captured from a `getLesson` call cannot be replayed at `setLessonReservation`
 - 60s covers a cold start plus retries; a leaked token dies within a minute
 
 ## .rework — clean

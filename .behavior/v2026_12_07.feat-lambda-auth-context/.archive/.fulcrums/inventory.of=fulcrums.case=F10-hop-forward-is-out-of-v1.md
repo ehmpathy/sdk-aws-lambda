@@ -1,7 +1,7 @@
 # F10 — a hop forward is out of v1
 
 ## .the fork
-- (a) an endpoint forwards the verified token on its own invokes (svc-jobs → svc-quotes, on the customer's behalf)
+- (a) an endpoint forwards the verified token on its own invokes (svc-lessons → svc-rentals, on the surfer's behalf)
 - (b) v1 carries auth one hop: gateway → endpoint
 
 ## .taken — (b)
@@ -12,10 +12,10 @@
 - additive: a forward option on `askLambdaEndpoint` later
 
 ## .confidence — 70%
-- no svc-jobs call in #232 forwards the caller yet; if one appears before the follow-up, it carries the caller as data, as today
+- no svc-lessons call in the consumer pr forwards the caller yet; if one appears before the follow-up, it carries the caller as data, as today
 
 ## .where
 - `1.vision.yield.md` — open questions
 
 ## .verdict
-- [answered] for v1, by logic, itemized for the commander's review: a forward means svc-jobs mints its own token, which makes svc-jobs a signer, a new trust grant no done-item here asks for. the later design is a separate tree's
+- [answered] for v1, by logic, itemized for the commander's review: a forward means svc-lessons mints its own token, which makes svc-lessons a signer, a new trust grant no done-item here asks for. the later design is a separate tree's

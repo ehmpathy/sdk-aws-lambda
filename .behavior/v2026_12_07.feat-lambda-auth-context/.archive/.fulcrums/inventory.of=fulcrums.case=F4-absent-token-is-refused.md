@@ -13,7 +13,7 @@
 
 ## .confidence — 85%
 - an ancient caller (flat payload, no wrapper) can carry no token, so it is refused at an auth-declared endpoint
-- "the gateway is svc-jobs' one caller" is graded `belief` in a001, and is false: svc-jobs' own acceptance suite invokes the deployed lambdas (`blackbox/lambdas/*.acceptance.test.ts`). that suite still passes only if it signs as a trusted issuer (F12)
+- "the gateway is svc-lessons' one caller" is graded `belief` in a001, and is false: svc-lessons' own acceptance suite invokes the deployed lambdas (`blackbox/lambdas/*.acceptance.test.ts`). that suite still passes only if it signs as a trusted issuer (F12)
 
 ## .where
 - `1.vision.experience.case=4.a-caller-with-no-token.md`

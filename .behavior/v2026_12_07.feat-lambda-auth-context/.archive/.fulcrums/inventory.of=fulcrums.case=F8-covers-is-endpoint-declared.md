@@ -6,8 +6,8 @@
 - (c) no check: the handler reads `context.auth` and ignores the body's caller
 
 ## .taken — (b)
-- svc-jobs' callers are a union (`customerUuid` · `providerUuid` · anonymous); a path lookup cannot say "the body names a customer, so the claims must name the same customer"
-- (c) is the end goal, but svc-jobs' body still carries `for` while the gateway upgrades; the check bridges the two
+- svc-lessons' callers are a union (`surferUuid` · `instructorUuid` · anonymous); a path lookup cannot say "the body names a surfer, so the claims must name the same surfer"
+- (c) is the end goal, but svc-lessons' body still carries `for` while the gateway upgrades; the check bridges the two
 
 ## .required, not optional
 - `covers` is required whenever `auth` is declared. an endpoint whose body names no caller writes `covers: () => true`: one explicit line a reviewer can see, rather than a silent default

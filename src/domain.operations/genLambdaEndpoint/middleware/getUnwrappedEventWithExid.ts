@@ -3,8 +3,6 @@ import {
   type WrappedPayload,
 } from '@/src/domain.operations/lambdaEndpointWire/frame/getIsWrappedPayload';
 
-import type { TrailRead } from './TrailRead';
-
 /**
  * .what = extracts exid and unwrapped event from payload, detects caller version
  * .why = handlers accept wrapped (with trail) or raw (without trail) payloads
@@ -12,19 +10,21 @@ import type { TrailRead } from './TrailRead';
  */
 export const getUnwrappedEventWithExid = <TEvent>(input: {
   payload: TEvent | WrappedPayload<TEvent>;
-}): TrailRead<TEvent> => {
+}): {
+  exidFromPayload: string | null;
+  unwrappedEvent: TEvent;
+  isContempCaller: boolean;
+} => {
   if (getIsWrappedPayload(input.payload)) {
     return {
       exidFromPayload: input.payload.trail?.exid ?? null,
       unwrappedEvent: input.payload.event,
       isContempCaller: true,
-      authToken: input.payload.auth?.token ?? null,
     };
   }
   return {
     exidFromPayload: null,
     unwrappedEvent: input.payload,
     isContempCaller: false,
-    authToken: null,
   };
 };

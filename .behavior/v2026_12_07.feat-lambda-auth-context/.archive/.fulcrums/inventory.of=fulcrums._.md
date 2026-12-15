@@ -4,7 +4,7 @@ each fork best-guessed in the vision. one entry per line: `inventory.of=fulcrums
 
 | case | title | rework | status | confidence |
 |---|---|---|---|---|
-| F1 | the gateway signs a fresh context; the whodis jwt is not forwarded alone | clean | open | 90% |
+| F1 | the gateway signs a fresh context; the session jwt is not forwarded alone | clean | open | 90% |
 | F2 | `askLambdaEndpoint` mints one token per invoke from a signer in context | clean | open | 75% |
 | F3 | the token's audience is the target function name; its lifetime is 60s | clean | open | 80% |
 | F4 | an auth-declared endpoint refuses an absent token; anonymous rides as signed claims | clean | answered, by logic | 85% |
@@ -13,7 +13,7 @@ each fork best-guessed in the vision. one entry per line: `inventory.of=fulcrums
 | F7 | v1 covers the `forAsk` family alone; `forApiGateway` and `forSqs` declare no `auth` | clean | open | 85% |
 | F8 | the contradiction check is an endpoint-declared `covers({ payload, claims })` | clean | open | 75% |
 | F9 | `auth` rides as a third wrapper key; rollout is endpoint-first | dirty after release | open | 80% |
-| F10 | a hop forward (svc-jobs → svc-quotes, on the customer's behalf) is out of v1 | clean | answered for v1, by logic | 70% |
+| F10 | a hop forward (svc-lessons → svc-rentals, on the surfer's behalf) is out of v1 | clean | answered for v1, by logic | 70% |
 | F11 | the verify is a `forAsk` option only, not a standalone step | clean | open | 70% |
 | F12 | `trust` is one list of `{ issuer, kid, key }`; a prep deployment also trusts the endpoint's own acceptance suite | clean | open | 75% |
 | F13 | a refusal's wire class stays `ConstraintError`; the reason rides in `details.reason` | clean | open | 80% |

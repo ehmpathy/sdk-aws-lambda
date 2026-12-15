@@ -5,8 +5,8 @@
 - (b) `forAsk` alone; `forApiGateway` and `forSqs` declare no `auth` option
 
 ## .taken — (b)
-- the wish is "through a lambda invoke"; svc-jobs' public lambdas are `forAsk` endpoints the gateway invokes directly
-- `forApiGateway` callers are browsers with their own whodis jwt; that is a different trust story
+- the wish is "through a lambda invoke"; svc-lessons' public lambdas are `forAsk` endpoints the gateway invokes directly
+- `forApiGateway` callers are browsers with their own session jwt; that is a different trust story
 - `forSqs` has no reply and no caller-written bag yet (`domain.terms/trail.md`: the sqs lift is unbuilt)
 
 ## .rework — clean

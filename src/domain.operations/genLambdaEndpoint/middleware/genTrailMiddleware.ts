@@ -12,7 +12,6 @@ import { getOneTrailExidFromHeaders } from '@/src/domain.operations/lambdaEndpoi
 import { isTrailExidHeaderMalformed } from '@/src/domain.operations/lambdaEndpointWire/frame/isTrailExidHeaderMalformed';
 
 import { getUnwrappedEventWithExid } from './getUnwrappedEventWithExid';
-import type { TrailRead } from './TrailRead';
 
 /**
  * .what = reads the trail and the opt-in off a reconciled event's headers
@@ -22,7 +21,11 @@ const getTrailFromHeaders = <
   TEvent extends { headers?: Record<string, string | undefined> | null },
 >(input: {
   event: TEvent;
-}): TrailRead<TEvent> => {
+}): {
+  exidFromPayload: string | null;
+  unwrappedEvent: TEvent;
+  isContempCaller: boolean;
+} => {
   const exidFromPayload = getOneTrailExidFromHeaders({
     headers: input.event?.headers,
   });
@@ -30,8 +33,6 @@ const getTrailFromHeaders = <
     exidFromPayload,
     unwrappedEvent: input.event,
     isContempCaller: exidFromPayload !== null,
-    // auth rides the wrapper only; an aws-delivered envelope has no frame to place a token in
-    authToken: null,
   };
 };
 
@@ -42,7 +43,11 @@ const getTrailFromHeaders = <
 const getTrailFromCarrier = (input: {
   carrier: TrailCarrier;
   event: any;
-}): TrailRead<any> => {
+}): {
+  exidFromPayload: string | null;
+  unwrappedEvent: any;
+  isContempCaller: boolean;
+} => {
   switch (input.carrier) {
     case 'headers':
       return getTrailFromHeaders({ event: input.event });
@@ -82,7 +87,7 @@ export const genTrailMiddleware = (input: {
 } => {
   const before: middy.MiddlewareFn<any, any> = async (request) => {
     // read the caller's trail + event off the carrier the family declares
-    const { exidFromPayload, unwrappedEvent, isContempCaller, authToken } =
+    const { exidFromPayload, unwrappedEvent, isContempCaller } =
       getTrailFromCarrier({ carrier: input.carrier, event: request.event });
 
     // generate exid if not provided
@@ -135,10 +140,8 @@ export const genTrailMiddleware = (input: {
       ...contextBefore,
       log: contextLogTrail.log,
       isContempCaller,
-      // the raw token, for the auth middleware to read and clear; no other reader needs it
-      authToken,
     } as typeof request.context &
-      ContextLogTrail & { isContempCaller: boolean; authToken: string | null };
+      ContextLogTrail & { isContempCaller: boolean };
   };
 
   return { before };

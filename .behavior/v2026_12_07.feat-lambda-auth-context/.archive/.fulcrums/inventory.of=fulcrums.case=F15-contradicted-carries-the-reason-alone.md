@@ -5,7 +5,7 @@
 - (b) the vision's sample fields `issuer`, `bodyNames`, `authNames`, which needs `covers` to return what it found, and the verify step to hand the issuer on
 
 ## .the read that raised it
-- `1.vision.yield.md` § the outputs §2 draws `contradicted` with `issuer`, `bodyNames: "customer"`, `authNames: "customer"`
+- `1.vision.yield.md` § the outputs §2 draws `contradicted` with `issuer`, `bodyNames: "surfer"`, `authNames: "surfer"`
 - F8 fixes `covers({ payload, claims })` as a predicate. the sdk cannot know what kind of caller the body named, so it cannot fill `bodyNames` or `authNames`
 - `issuer` is a fact the verify step knows and the covers step does not: the handler context carries `{ claims }` alone
 

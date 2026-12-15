@@ -1,13 +1,13 @@
 # F6 — the jwt library
 
 ## .the fork
-- (a) `simple-jwt-auth` — whodisio's own library, the one whodis tokens are verified by
+- (a) `simple-jwt-auth` — the session vendor's own library, the one session tokens are verified by
 - (b) `jose` — the general jws/jwt library
 - (c) `node:crypto` sign/verify over a format this repo defines
 
 ## .taken — (a)
-- it is the paved road in this ecosystem: `whodis-sdk` verifies through it (`whodisio/whodis-sdk` `src/logic/auth/getAuthedClaimsFromHeaders.ts:1`)
-- it refuses symmetric algorithms on mint and on verify (`whodisio/simple-jwt-auth` `src/createSecureDistributedAuthToken.ts:20-24`; `src/getAuthedClaims.ts:16`)
+- it is the paved road in this ecosystem: `the session sdk` verifies through it (`a session sdk` `src/logic/auth/getAuthedClaimsFromHeaders.ts:1`)
+- it refuses symmetric algorithms on mint and on verify (`simple-jwt-auth` `src/createSecureDistributedAuthToken.ts:20-24`; `src/getAuthedClaims.ts:16`)
 - it exports each piece the vision needs (`src/index.ts`)
   - mint — `createSecureDistributedAuthToken({ headerClaims, claims, privateKey })`; demands `iss`, `aud`, `exp`
   - verify against a key the endpoint keeps — `getSignedClaims({ token, publicKey })`, no jwks fetch
