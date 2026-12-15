@@ -1,0 +1,88 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`asCachedExecutor given: [case3] a writable response cache when: [t7] the peer refuses, under the default refusal opt then: the render of the failure is pinned 1`] = `
+{
+  "class": "LambdaEndpointRefusedError",
+  "message": "💥 LambdaEndpointRefusedError: svc-surf-test-getSpot refused the request: mavericks is closed today
+
+this caller composed the request. if it forwards its own caller's input verbatim, opt in with refusal: { as: 'ConstraintError' }
+
+{
+  "endpoint": {
+    "service": "svc-surf",
+    "access": "test",
+    "function": "getSpot",
+    "slug": "svc-surf-test-getSpot"
+  },
+  "exid": "exid-test",
+  "errorType": "ConstraintError"
+}",
+  "name": "LambdaEndpointRefusedError",
+}
+`;
+
+exports[`asCachedExecutor given: [case3] a writable response cache when: [t8] the peer refuses, under the ConstraintError refusal opt then: the render of the failure is pinned 1`] = `
+{
+  "class": "ConstraintError",
+  "message": "✋ ConstraintError: mavericks is closed today
+
+{
+  "endpoint": {
+    "service": "svc-surf",
+    "access": "test",
+    "function": "getSpot",
+    "slug": "svc-surf-test-getSpot"
+  },
+  "exid": "exid-test"
+}",
+  "name": "Error",
+}
+`;
+
+exports[`asCachedExecutor given: [case3] a writable response cache when: [t9] the peer is down then: the render of the failure is pinned 1`] = `
+{
+  "class": "LambdaEndpointError",
+  "message": "LambdaEndpointError: lambda invocation threw: connection refused
+
+{
+  "endpoint": {
+    "service": "svc-surf",
+    "access": "test",
+    "function": "getSpot",
+    "slug": "svc-surf-test-getSpot"
+  },
+  "exid": "exid-test"
+}",
+  "name": "LambdaEndpointError",
+}
+`;
+
+exports[`asCachedExecutor given: [case5] a hand-built cache whose set drops the value when: [t0] the key is absent then: with-simple-cache fails loud, and the peer answer is lost: the forbidden form 1`] = `
+{
+  "class": "UnexpectedCodePathError",
+  "message": "UnexpectedCodePathError: cache.get returned undefined immediately after cache.set. cache implementation may be inconsistent
+
+{
+  "key": "key-getSpot-pipeline",
+  "output": {
+    "spot": "pipeline"
+  }
+}",
+  "name": "Error",
+}
+`;
+
+exports[`asCachedExecutor given: [case6] a read-only cache that a caller decorates after the mark when: [t0] the key is absent then: the decorated set is a real set, so the mark is lost and the ask fails as a hand-built cache does 1`] = `
+{
+  "class": "UnexpectedCodePathError",
+  "message": "UnexpectedCodePathError: cache.get returned undefined immediately after cache.set. cache implementation may be inconsistent
+
+{
+  "key": "key-getSpot-pipeline",
+  "output": {
+    "spot": "pipeline"
+  }
+}",
+  "name": "Error",
+}
+`;

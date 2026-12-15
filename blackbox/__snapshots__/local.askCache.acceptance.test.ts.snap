@@ -1,0 +1,275 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`askLambdaEndpoint response cache given: [case1] a read-only cache of a sync storage the owner writes when: [t0] the owner writes the key, then a read-only ask follows then: the answer comes from the cache: the owner write made the one send, the read-only ask made none 1`] = `
+{
+  "keys": [
+    "svc-surf-test-getSpot.spot.pipeline.9ae383230ade0b92732f16f21fa55f099e4ce8ccb9b37f3675171b36ac3fd292",
+  ],
+  "output": {
+    "spot": "pipeline",
+  },
+  "sendsAfterOwner": 1,
+  "sendsAfterReadOnly": 1,
+}
+`;
+
+exports[`askLambdaEndpoint response cache given: [case1] a read-only cache of a sync storage the owner writes when: [t1] the key is absent, asked twice then: each ask answers from the peer, and the storage is never written 1`] = `
+{
+  "first": {
+    "spot": "pipeline",
+  },
+  "keys": [],
+  "second": {
+    "spot": "pipeline",
+  },
+  "sends": 2,
+}
+`;
+
+exports[`askLambdaEndpoint response cache given: [case2] a read-only cache of an async storage the owner writes when: [t0] the owner writes the key, then a read-only ask follows then: the answer comes from the cache: the owner write made the one send, the read-only ask made none 1`] = `
+{
+  "keys": [
+    "svc-surf-test-getSpot.spot.pipeline.9ae383230ade0b92732f16f21fa55f099e4ce8ccb9b37f3675171b36ac3fd292",
+  ],
+  "output": {
+    "spot": "pipeline",
+  },
+  "sendsAfterOwner": 1,
+  "sendsAfterReadOnly": 1,
+}
+`;
+
+exports[`askLambdaEndpoint response cache given: [case2] a read-only cache of an async storage the owner writes when: [t1] the key is absent then: the answer comes from the peer, and the storage is never written 1`] = `
+{
+  "keys": [],
+  "output": {
+    "spot": "pipeline",
+  },
+  "sends": 1,
+}
+`;
+
+exports[`askLambdaEndpoint response cache given: [case3] a hand-built cache whose set drops the value when: [t0] the key is absent then: the ask fails loud, and the peer answer is lost: the forbidden form 1`] = `
+{
+  "class": "UnexpectedCodePathError",
+  "message": "UnexpectedCodePathError: cache.get returned undefined immediately after cache.set. cache implementation may be inconsistent
+
+{
+  "key": "svc-surf-test-getSpot.spot.pipeline.9ae383230ade0b92732f16f21fa55f099e4ce8ccb9b37f3675171b36ac3fd292",
+  "output": {
+    "spot": "pipeline"
+  }
+}",
+  "name": "Error",
+}
+`;
+
+exports[`askLambdaEndpoint response cache given: [case4] a read-only cache that a caller decorates after the mark when: [t0] the key is absent then: the mark is lost, and the ask fails with the same render as a hand-built cache 1`] = `
+{
+  "class": "UnexpectedCodePathError",
+  "message": "UnexpectedCodePathError: cache.get returned undefined immediately after cache.set. cache implementation may be inconsistent
+
+{
+  "key": "svc-surf-test-getSpot.spot.pipeline.9ae383230ade0b92732f16f21fa55f099e4ce8ccb9b37f3675171b36ac3fd292",
+  "output": {
+    "spot": "pipeline"
+  }
+}",
+  "name": "Error",
+}
+`;
+
+exports[`askLambdaEndpoint response cache given: [case5] an owner that writes the key \`getAskLambdaCacheKey\` builds when: [t0] a default ask reads through a read-only cache then: the answer is the owner answer, with zero sends 1`] = `
+{
+  "keys": [
+    "svc-surf-test-getSpot.spot.pipeline.9ae383230ade0b92732f16f21fa55f099e4ce8ccb9b37f3675171b36ac3fd292",
+  ],
+  "output": {
+    "spot": "from-owner",
+  },
+  "sends": 0,
+}
+`;
+
+exports[`askLambdaEndpoint response cache given: [case5] an owner that writes the key \`getAskLambdaCacheKey\` builds when: [t1] a pass-through ask (\`refusal: ConstraintError\`) reads the same key then: pins a known gap (F8): the key carries a refusal suffix, so the owner answer is missed and the peer is asked. flips red when the response cache reads the base key 1`] = `
+{
+  "keys": [
+    "svc-surf-test-getSpot.spot.pipeline.9ae383230ade0b92732f16f21fa55f099e4ce8ccb9b37f3675171b36ac3fd292",
+  ],
+  "output": {
+    "spot": "pipeline",
+  },
+  "ownerAnswerInStorage": {
+    "spot": "from-owner",
+  },
+  "sends": 1,
+}
+`;
+
+exports[`askLambdaEndpoint response cache given: [case6] a writable cache, and a peer that refuses or is down when: [t0] the peer refuses, asked twice then: each ask fails by the refusal, the peer is asked each time, and no key is written 1`] = `
+{
+  "errors": [
+    {
+      "class": "LambdaEndpointRefusedError",
+      "message": "💥 LambdaEndpointRefusedError: svc-surf-test-getSpot refused the request: mavericks is closed today
+
+this caller composed the request. if it forwards its own caller's input verbatim, opt in with refusal: { as: 'ConstraintError' }
+
+{
+  "endpoint": {
+    "service": "svc-surf",
+    "access": "test",
+    "function": "getSpot",
+    "slug": "svc-surf-test-getSpot"
+  },
+  "exid": "exid:[masked]",
+  "errorType": "ConstraintError"
+}",
+      "name": "LambdaEndpointRefusedError",
+    },
+    {
+      "class": "LambdaEndpointRefusedError",
+      "message": "💥 LambdaEndpointRefusedError: svc-surf-test-getSpot refused the request: mavericks is closed today
+
+this caller composed the request. if it forwards its own caller's input verbatim, opt in with refusal: { as: 'ConstraintError' }
+
+{
+  "endpoint": {
+    "service": "svc-surf",
+    "access": "test",
+    "function": "getSpot",
+    "slug": "svc-surf-test-getSpot"
+  },
+  "exid": "exid:[masked]",
+  "errorType": "ConstraintError"
+}",
+      "name": "LambdaEndpointRefusedError",
+    },
+  ],
+  "keys": [],
+  "sends": 2,
+}
+`;
+
+exports[`askLambdaEndpoint response cache given: [case6] a writable cache, and a peer that refuses or is down when: [t1] the peer is down, asked twice then: each ask fails by the peer fault, the peer is asked each time, and no key is written 1`] = `
+{
+  "errors": [
+    {
+      "class": "LambdaEndpointError",
+      "message": "LambdaEndpointError: lambda invocation threw: connection refused
+
+{
+  "endpoint": {
+    "service": "svc-surf",
+    "access": "test",
+    "function": "getSpot",
+    "slug": "svc-surf-test-getSpot"
+  },
+  "exid": "exid:[masked]"
+}",
+      "name": "LambdaEndpointError",
+    },
+    {
+      "class": "LambdaEndpointError",
+      "message": "LambdaEndpointError: lambda invocation threw: connection refused
+
+{
+  "endpoint": {
+    "service": "svc-surf",
+    "access": "test",
+    "function": "getSpot",
+    "slug": "svc-surf-test-getSpot"
+  },
+  "exid": "exid:[masked]"
+}",
+      "name": "LambdaEndpointError",
+    },
+  ],
+  "keys": [],
+  "sends": 2,
+}
+`;
+
+exports[`askLambdaEndpoint response cache given: [case7] a read-only cache, and a peer that refuses or is down when: [t0] the peer refuses, asked twice then: each ask fails by the refusal, the peer is asked each time, and no key is written 1`] = `
+{
+  "errors": [
+    {
+      "class": "LambdaEndpointRefusedError",
+      "message": "💥 LambdaEndpointRefusedError: svc-surf-test-getSpot refused the request: mavericks is closed today
+
+this caller composed the request. if it forwards its own caller's input verbatim, opt in with refusal: { as: 'ConstraintError' }
+
+{
+  "endpoint": {
+    "service": "svc-surf",
+    "access": "test",
+    "function": "getSpot",
+    "slug": "svc-surf-test-getSpot"
+  },
+  "exid": "exid:[masked]",
+  "errorType": "ConstraintError"
+}",
+      "name": "LambdaEndpointRefusedError",
+    },
+    {
+      "class": "LambdaEndpointRefusedError",
+      "message": "💥 LambdaEndpointRefusedError: svc-surf-test-getSpot refused the request: mavericks is closed today
+
+this caller composed the request. if it forwards its own caller's input verbatim, opt in with refusal: { as: 'ConstraintError' }
+
+{
+  "endpoint": {
+    "service": "svc-surf",
+    "access": "test",
+    "function": "getSpot",
+    "slug": "svc-surf-test-getSpot"
+  },
+  "exid": "exid:[masked]",
+  "errorType": "ConstraintError"
+}",
+      "name": "LambdaEndpointRefusedError",
+    },
+  ],
+  "keys": [],
+  "sends": 2,
+}
+`;
+
+exports[`askLambdaEndpoint response cache given: [case7] a read-only cache, and a peer that refuses or is down when: [t1] the peer is down, asked twice then: each ask fails by the peer fault, the peer is asked each time, and no key is written 1`] = `
+{
+  "errors": [
+    {
+      "class": "LambdaEndpointError",
+      "message": "LambdaEndpointError: lambda invocation threw: connection refused
+
+{
+  "endpoint": {
+    "service": "svc-surf",
+    "access": "test",
+    "function": "getSpot",
+    "slug": "svc-surf-test-getSpot"
+  },
+  "exid": "exid:[masked]"
+}",
+      "name": "LambdaEndpointError",
+    },
+    {
+      "class": "LambdaEndpointError",
+      "message": "LambdaEndpointError: lambda invocation threw: connection refused
+
+{
+  "endpoint": {
+    "service": "svc-surf",
+    "access": "test",
+    "function": "getSpot",
+    "slug": "svc-surf-test-getSpot"
+  },
+  "exid": "exid:[masked]"
+}",
+      "name": "LambdaEndpointError",
+    },
+  ],
+  "keys": [],
+  "sends": 2,
+}
+`;

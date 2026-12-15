@@ -7,6 +7,8 @@ import {
   type InvocationInput,
 } from '@/src/domain.operations/askLambdaEndpoint/invoke/executeLambdaInvocation';
 
+import { isCacheWithoutSet } from './isCacheWithoutSet';
+
 /**
  * .what = executor type for lambda invocation
  * .why = typed for cache wrapper composition
@@ -25,24 +27,27 @@ export const asCachedExecutor = <TResponse>(input: {
   dedupe?: SimpleInMemoryCache<TResponse>;
   getCacheKey: () => string;
 }): LambdaExecutor<TResponse> => {
+  // pin the response type, since the generic executor erases it through the wrapper's `Parameters<L>`
+  const logic: LambdaExecutor<TResponse> = (
+    invocationInput,
+    invocationContext,
+  ) => executeLambdaInvocation<TResponse>(invocationInput, invocationContext);
+
   // no cache provided, return unwrapped executor
-  if (!input.response)
-    return executeLambdaInvocation as LambdaExecutor<TResponse>;
+  if (!input.response) return logic;
 
-  // dedupe cache provided, wrap with both caches
-  if (input.dedupe) {
-    return withSimpleCacheAsync(executeLambdaInvocation, {
-      cache: {
-        output: input.response,
-        deduplication: input.dedupe,
-      },
-      serialize: { key: input.getCacheKey },
-    }) as LambdaExecutor<TResponse>;
-  }
+  // a read-only cache never takes a write; the wrapper must return the answer before its set and re-read
+  const bypass = isCacheWithoutSet({ cache: input.response })
+    ? { set: () => true }
+    : undefined;
 
-  // output cache only
-  return withSimpleCacheAsync(executeLambdaInvocation, {
-    cache: input.response,
+  // one registration of the guarantees: the two branches differ only in the shape of `cache`
+  const cache = input.dedupe
+    ? { output: input.response, deduplication: input.dedupe }
+    : input.response;
+  return withSimpleCacheAsync(logic, {
+    cache,
     serialize: { key: input.getCacheKey },
-  }) as LambdaExecutor<TResponse>;
+    bypass,
+  });
 };

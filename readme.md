@@ -295,6 +295,35 @@ the slot.
 an http 429 is a throttle, not a refusal: it throws a `MalfunctionError` under either opt, with
 `retry-after` in `metadata.headers`.
 
+### cache the answers of an endpoint
+
+pass `cache: { response }` in the context to read answers from a cache before a send, and to write
+each success into it. pass `dedupe` beside it so a burst of asks of one key shares one send; a
+`dedupe` with no `response` takes no effect, and one `dedupe` cache must be shared across asks to
+span them.
+
+where the service that owns the data writes the cache, wrap it so this sdk only reads:
+
+```ts
+import { asCacheWithoutSet } from 'sdk-aws-lambda';
+
+await askLambdaEndpoint(
+  { which, event },
+  { log, env: { access: 'prep' }, cache: { response: asCacheWithoutSet(cache) } },
+);
+```
+
+`asCacheWithoutSet` is the one sanctioned read-only form. a hand-built cache whose `set` drops the
+value fails on a miss, since `with-simple-cache` re-reads after its set. apply it last: decorate the
+inner cache first, since a cache decorated after the wrap has a real `set` again. a read-only cache
+skips the env switches for reads (`CACHE_BYPASS_GET`, `CACHE_BYPASS`).
+
+the owner writes each answer under `getAskLambdaCacheKey({ endpoint, event })`, which this package
+exports, and a read-only cache only helps when the owner uses that key. a key that differs misses
+silently: the peer is asked every time. an ask with `refusal: { as: 'ConstraintError' }` reads the
+key with a `::refusal=ConstraintError` suffix, so it misses an owner's entry under the default key
+and asks the peer.
+
 ### ask an api gateway endpoint, over http
 
 ```ts
