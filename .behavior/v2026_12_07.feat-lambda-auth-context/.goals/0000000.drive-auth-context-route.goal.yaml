@@ -1,0 +1,15 @@
+slug: 'drive-auth-context-route'
+source: 'peer:human'
+status:
+  choice: 'inflight'
+  reason: 'vision approved; build, verify, open pr'
+updatedAt: '2026-12-07'
+why:
+  ask: 'hi, please drive'
+  purpose: 'the commander wants sdk-aws-lambda#87 delivered: an endpoint reads its caller from a verified auth context, never from its body'
+  benefit: 'svc-jobs'' public lambdas swap an untested iam assumption for a parse at the boundary'
+what:
+  outcome: 'route v2026_12_07.feat-lambda-auth-context driven to its end: vision, execution, verification passed; a green pr open on ehmpathy/sdk-aws-lambda'
+how:
+  task: 'drive each stone in order: 1.vision, 5.1.execution.from_vision, 5.3.verification'
+  gate: 'rhx route.drive reports no next stone; pr green; no release before the commander approves'
