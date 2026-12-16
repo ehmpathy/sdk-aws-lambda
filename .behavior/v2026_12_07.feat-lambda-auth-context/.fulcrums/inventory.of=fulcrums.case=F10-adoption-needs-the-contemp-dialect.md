@@ -6,7 +6,7 @@
 - **cost.** per endpoint, in order:
   1. move the handler onto `genLambdaEndpoint.forAsk`, on this release or later. it reads both dialects, so the gateway's ancient calls still run. a release before this one cannot unwrap a frame that carries `auth`: main's `getIsWrappedPayload` requires exactly two keys (`case=4` `[t2]`, c16)
   2. at each gateway call site: drop `struct: { payload: 'ancient' }` and pass `auth`. in that consumer, each sdk wrapper takes only `event` and passes one module-level caller context, so each wrapper first gains a per-request context to carry `auth`
-  3. declare `auth: { schema }` on the endpoint (F3: only after step 2 is live for all its callers)
+  3. declare `schema.context.auth` on the endpoint (F3: only after step 2 is live for all its callers)
 - **rework.** clean for this sdk; the cost lands on the adoption trees
 - **confidence.** 85%. that the ancient struct exists because the handlers cannot unwrap a frame is inferred from F11's read, not from a comment at the call site
 - **where.** `1.vision.yield.md` — the outcome world, assumptions, what is awkward; `case=4`
